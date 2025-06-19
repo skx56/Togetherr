@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friends - HangSync</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen transition-colors duration-300">
+    <!-- Navigation will be included via JavaScript -->
+    <div id="nav-container"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <!-- Friends Section -->
+        <div id="friends-section" class="px-4 sm:px-0">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Friends</h1>
+                <div class="flex items-center">
+                    <div class="relative mr-3">
+                        <input type="text" placeholder="Search friends..." class="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm py-2 px-3 pr-10 focus:outline-none focus:ring-purple-600 focus:border-purple-600 text-sm">
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                            <i class="fas fa-search text-gray-400"></i>
+                        </div>
+                    </div>
+                    <button class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center" id="add-friend-btn">
+                        <i class="fas fa-user-plus mr-2"></i> Add Friend
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Friend Tabs Component will be loaded here -->
+            <div id="friend-tabs-container"></div>
+            
+            <!-- Friend List Component will be loaded here -->
+            <div id="friend-list-container"></div>
+        </div>
+    </main>
+
+    <!-- Bottom Mobile Navigation (visible only on mobile) -->
+    <div id="mobile-nav-container"></div>
+
+    <!-- Include JavaScript files -->
+    <script src="../js/theme.js"></script>
+    <script src="../js/navigation.js"></script>
+    <script src="../components/Friends/FriendTabs.js"></script>
+    <script src="../components/Friends/FriendList.js"></script>
+    <script src="../js/app.js"></script>
+</body>
+</html>
