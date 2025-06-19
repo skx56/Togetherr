@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HangSync - Your Hangout Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s ease;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dark .glass-card {
+            background: rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        .event-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .event-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chat-message {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen transition-colors duration-300">
+    <!-- Navigation -->
+    <nav class="bg-white dark:bg-gray-800 shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i class="fas fa-users text-purple-600 dark:text-purple-400 text-2xl mr-2"></i>
+                        <span class="text-xl font-bold text-gray-800 dark:text-white">HangSync</span>
+                    </div>
+                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        <a href="#" class="border-purple-500 text-gray-900 dark:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium" onclick="showSection('dashboard')">Dashboard</a>
+                        <a href="#" class="border-transparent text-gray-500 dark:text-gray-300 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-200 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium" onclick="showSection('events')">Events</a>
+                        <a href="#" class="border-transparent text-gray-500 dark:text-gray-300 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-200 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium" onclick="showSection('friends')">Friends</a>
+                        <a href="#" class="border-transparent text-gray-500 dark:text-gray-300 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-200 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium" onclick="showSection('chat')">Chat</a>
+                        <a href="#" class="border-transparent text-gray-500 dark:text-gray-300 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-200 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium" onclick="showSection('discover')">Discover</a>
+                    </div>
+                </div>
+                <div class="hidden sm:ml-6 sm:flex sm:items-center">
+                    <div class="flex items-center">
+                        <button id="theme-toggle" type="button" class="text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-sm p-2.5 mr-2">
+                            <i class="fas fa-moon hidden dark:inline-block"></i>
+                            <i class="fas fa-sun dark:hidden"></i>
+                        </button>
+                        <button class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center" onclick="showSection('new-event')">
+                            <i class="fas fa-plus mr-2"></i> New Event
+                        </button>
+                    </div>
+                    <div class="ml-3 relative">
+                        <div>
+                            <button type="button" class="bg-gray-100 dark:bg-gray-700 rounded-full flex text-sm focus:outline-none" id="user-menu-button" onclick="toggleDropdown('user-dropdown')">
+                                <img class="h-8 w-8 rounded-full" src="https://randomuser.me/api/portraits/women/44.jpg" alt="User profile">
+                            </button>
+                        </div>
+                        <div class="hidden origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 focus:outline-none" id="user-dropdown" style="display: none;">
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700" onclick="showSection('profile')">Your Profile</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700">Settings</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700" id="sign-out">Sign out</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="-mr-2 flex items-center sm:hidden">
+                    <button type="button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-purple-500" onclick="toggleMobileMenu()">
+                        <span class="sr-only">Open main menu</span>
+                        <i class="fas fa-bars" id="mobile-menu-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="hidden sm:hidden" id="mobile-menu">
+            <div class="pt-2 pb-3 space-y-1">
+                <a href="#" class="bg-purple-50 dark:bg-gray-700 border-purple-500 text-purple-700 dark:text-purple-300 block pl-3 pr-4 py-2 border-l-4 text-base font-medium" onclick="showSection('dashboard'); toggleMobileMenu()">Dashboard</a>
+                <a href="#" class="border-transparent text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-200 block pl-3 pr-4 py-2 border-l-4 text-base font-medium" onclick="showSection('events'); toggleMobileMenu()">Events</a>
+                <a href="#" class="border-transparent text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-200 block pl-3 pr-4 py-2 border-l-4 text-base font-medium" onclick="showSection('friends'); toggleMobileMenu()">Friends</a>
+                <a href="#" class="border-transparent text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-200 block pl-3 pr-4 py-2 border-l-4 text-base font-medium" onclick="showSection('chat'); toggleMobileMenu()">Chat</a>
+                <a href="#" class="border-transparent text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 hover:text-gray-700 dark:hover:text-gray-200 block pl-3 pr-4 py-2 border-l-4 text-base font-medium" onclick="showSection('discover'); toggleMobileMenu()">Discover</a>
+            </div>
+            <div class="pt-4 pb-3 border-t border-gray-200 dark:border-gray-700">
+                <div class="flex items-center px-4">
+                    <div class="flex-shrink-0">
+                        <img class="h-10 w-10 rounded-full" src="https://randomuser.me/api/portraits/women/44.jpg" alt="User profile">
+                    </div>
+                    <div class="ml-3">
+                        <div class="text-base font-medium text-gray-800 dark:text-white">Jane Cooper</div>
+                        <div class="text-sm font-medium text-gray-500 dark:text-gray-400">jane@example.com</div>
+                    </div>
+                </div>
+                <div class="mt-3 space-y-1">
+                    <a href="#" class="block px-4 py-2 text-base font-medium text-gray-500 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700" onclick="showSection('profile'); toggleMobileMenu()">Your Profile</a>
+                    <a href="#" class="block px-4 py-2 text-base font-medium text-gray-500 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700">Settings</a>
+                    <a href="#" class="block px-4 py-2 text-base font-medium text-gray-500 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700" id="mobile-sign-out" onclick="toggleMobileMenu()">Sign out</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <!-- Dashboard Section -->
+        <div id="dashboard-section" class="px-4 sm:px-0">
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Dashboard</h1>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Upcoming Events -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                        <div class="p-5 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                            <h2 class="text-lg font-semibold text-gray-800 dark:text-white flex items-center">
+                                <i class="fas fa-calendar-alt mr-2 text-purple-600 dark:text-purple-400"></i>
+                                Upcoming Hangouts
+                            </h2>
+                            <button class="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300" onclick="showSection('events')">View All</button>
+                        </div>
+                        <div class="divide-y divide-gray-200 dark:divide-gray-700">
+                            <div class="p-5 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-medium text-gray-800 dark:text-white">Game Night Extravaganza</h3>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                            <i class="far fa-clock mr-1"></i> Today, 7:30 PM - 11:00 PM
+                                        </p>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                            <i class="fas fa-map-marker-alt mr-1"></i> Alex's Place
+                                        </p>
+                                        <div class="mt-2 flex space-x-2">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                                <i class="fas fa-check-circle mr-1"></i> Confirmed
+                                            </span>
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                                <i class="fas fa-users mr-1"></i> 7 going
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button class="p-1 text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300 rounded-full hover:bg-purple-100 dark:hover:bg-purple-900">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="mt-3 flex -space-x-2">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/32.jpg" alt="Friend 2">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/22.jpg" alt="Friend 3">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/46.jpg" alt="Friend 4">
+                                    <div class="flex items-center justify-center w-8 h-8 rounded-full border-2 border-white dark:border-gray-800 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 text-xs font-medium">
+                                        +3
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="p-5 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-150">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h3 class="font-medium text-gray-800 dark:text-white">Weekend Hiking Trip</h3>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                            <i class="far fa-clock mr-1"></i> Sat, Jun 10, 8:00 AM - 4:00 PM
+                                        </p>
+                                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                            <i class="fas fa-map-marker-alt mr-1"></i> Blue Mountain Trail
+                                        </p>
+                                        <div class="mt-2 flex space-x-2">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+                                                <i class="fas fa-question-circle mr-1"></i> Pending
+                                            </span>
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                                <i class="fas fa-users mr-1"></i> 4 going
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button class="p-1 text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300 rounded-full hover:bg-purple-100 dark:hover:bg-purple-900">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <div class="relative pt-1">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-purple-600 bg-purple-200 dark:text-purple-200 dark:bg-purple-700">
+                                                    RSVP Progress
+                                                </span>
+                                            </div>
+                                            <div class="text-right">
+                                                <span class="text-xs font-semibold inline-block text-purple-600 dark:text-purple-300">
+                                                    4/8
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="flex h-2 mb-4 overflow-hidden text-xs bg-purple-200 rounded dark:bg-purple-700">
+                                            <div style="width: 50%" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-purple-600"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-5 bg-gray-50 dark:bg-gray-700 text-center">
+                            <button class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300" onclick="showSection('new-event')">
+                                <i class="fas fa-plus mr-1"></i> Create New Hangout
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Poll -->
+                    <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden mt-6">
+                        <div class="p-5 border-b border-gray-200 dark:border-gray-700">
+                            <h2 class="text-lg font-semibold text-gray-800 dark:text-white flex items-center">
+                                <i class="fas fa-poll mr-2 text-purple-600 dark:text-purple-400"></i>
+                                Quick Poll: Where for dinner next Friday?
+                            </h2>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Created by Sam • Closes in 2 days</p>
+                        </div>
+                        <div class="p-5">
+                            <div class="space-y-3">
+                                <div class="flex items-center">
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Sushi Palace (Downtown)</span>
+                                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">56%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
+                                            <div class="bg-purple-600 h-2 rounded-full" style="width: 56%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Taco Fiesta (Northside)</span>
+                                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">32%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
+                                            <div class="bg-blue-500 h-2 rounded-full" style="width: 32%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center">
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Pasta Amore (West End)</span>
+                                            <span class="text-sm font-medium text-gray-500 dark:text-gray-400">12%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
+                                            <div class="bg-yellow-500 h-2 rounded-full" style="width: 12%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <button class="mt-4 w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                                Vote Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sidebar -->
+                <div class="space-y-6">
+                    <!-- Friends Activity -->
+                    <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                        <div class="p-5 border-b border-gray-200 dark:border-gray-700">
+                            <h2 class="text-lg font-semibold text-gray-800 dark:text-white flex items-center">
+                                <i class="fas fa-user-friends mr-2 text-purple-600 dark:text-purple-400"></i>
+                                Friends Activity
+                            </h2>
+                        </div>
+                        <div class="p-5 space-y-4">
+                            <div class="flex items-start">
+                                <img class="w-10 h-10 rounded-full" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white">Sarah Johnson</p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Created <span class="font-medium text-purple-600 dark:text-purple-400">"Movie Night"</span> for Friday</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><i class="far fa-clock mr-1"></i> 2 hours ago</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <img class="w-10 h-10 rounded-full" src="https://randomuser.me/api/portraits/men/32.jpg" alt="Friend 2">
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white">Michael Chen</p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Updated <span class="font-medium text-purple-600 dark:text-purple-400">"Beach Trip"</span> location</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><i class="far fa-clock mr-1"></i> 5 hours ago</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <img class="w-10 h-10 rounded-full" src="https://randomuser.me/api/portraits/men/46.jpg" alt="Friend 3">
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white">David Kim</p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Commented on <span class="font-medium text-purple-600 dark:text-purple-400">"Game Night Poll"</span></p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1"><i class="far fa-clock mr-1"></i> 1 day ago</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-5 bg-gray-50 dark:bg-gray-700 text-center">
+                            <button class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300" onclick="showSection('friends')">
+                                View All Activity
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Upcoming Birthdays -->
+                    <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                        <div class="p-5 border-b border-gray-200 dark:border-gray-700">
+                            <h2 class="text-lg font-semibold text-gray-800 dark:text-white flex items-center">
+                                <i class="fas fa-birthday-cake mr-2 text-purple-600 dark:text-purple-400"></i>
+                                Upcoming Birthdays
+                            </h2>
+                        </div>
+                        <div class="p-5 space-y-4">
+                            <div class="flex items-center">
+                                <div class="relative">
+                                    <img class="w-12 h-12 rounded-full" src="https://randomuser.me/api/portraits/women/22.jpg" alt="Friend 4">
+                                    <span class="absolute bottom-0 right-0 w-5 h-5 bg-purple-600 rounded-full flex items-center justify-center text-white text-xs">
+                                        <i class="fas fa-gift"></i>
+                                    </span>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white">Emma Wilson</p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Tomorrow • Turning 27</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="relative">
+                                    <img class="w-12 h-12 rounded-full" src="https://randomuser.me/api/portraits/men/65.jpg" alt="Friend 5">
+                                    <span class="absolute bottom-0 right-0 w-5 h-5 bg-purple-600 rounded-full flex items-center justify-center text-white text-xs">
+                                        <i class="fas fa-gift"></i>
+                                    </span>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white">James Rodriguez</p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Jun 15 • Turning 30</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-5 bg-gray-50 dark:bg-gray-700 text-center">
+                            <button class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300">
+                                <i class="fas fa-plus mr-1"></i> Plan a Surprise Party
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Discover Ideas -->
+                    <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                        <div class="p-5 border-b border-gray-200 dark:border-gray-700">
+                            <h2 class="text-lg font-semibold text-gray-800 dark:text-white flex items-center">
+                                <i class="fas fa-lightbulb mr-2 text-purple-600 dark:text-purple-400"></i>
+                                Hangout Ideas
+                            </h2>
+                        </div>
+                        <div class="p-5">
+                            <div class="grid grid-cols-2 gap-3">
+                                <a href="#" class="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-150 block">
+                                    <div class="text-purple-600 dark:text-purple-400 mb-1">
+                                        <i class="fas fa-wine-glass-alt"></i>
+                                    </div>
+                                    <h3 class="text-sm font-medium text-gray-900 dark:text-white">Wine Tasting</h3>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Local vineyards</p>
+                                </a>
+                                <a href="#" class="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-150 block">
+                                    <div class="text-purple-600 dark:text-purple-400 mb-1">
+                                        <i class="fas fa-running"></i>
+                                    </div>
+                                    <h3 class="text-sm font-medium text-gray-900 dark:text-white">Escape Room</h3>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Solve puzzles together</p>
+                                </a>
+                                <a href="#" class="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-150 block">
+                                    <div class="text-purple-600 dark:text-purple-400 mb-1">
+                                        <i class="fas fa-gamepad"></i>
+                                    </div>
+                                    <h3 class="text-sm font-medium text-gray-900 dark:text-white">Game Night</h3>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Board & video games</p>
+                                </a>
+                                <a href="#" class="bg-gray-100 dark:bg-gray-700 rounded-lg p-3 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors duration-150 block">
+                                    <div class="text-purple-600 dark:text-purple-400 mb-1">
+                                        <i class="fas fa-utensils"></i>
+                                    </div>
+                                    <h3 class="text-sm font-medium text-gray-900 dark:text-white">Potluck Dinner</h3>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Everyone brings a dish</p>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Events Section (Hidden by default) -->
+        <div id="events-section" class="px-4 sm:px-0" style="display: none;">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">My Events</h1>
+                <div class="flex space-x-2">
+                    <div class="relative">
+                        <select class="appearance-none bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md py-2 pl-3 pr-8 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-transparent text-sm">
+                            <option>All Events</option>
+                            <option>Upcoming</option>
+                            <option>Past</option>
+                            <option>Hosting</option>
+                            <option>Invited</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700 dark:text-gray-300">
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                    <button class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center" onclick="showSection('new-event')">
+                        <i class="fas fa-plus mr-2"></i> New Event
+                    </button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Event Card 1 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden event-card">
+                    <div class="relative">
+                        <img class="h-40 w-full object-cover" src="https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Event image">
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                <i class="fas fa-check-circle mr-1"></i> Confirmed
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Game Night Extravaganza</h3>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="far fa-clock mr-1"></i> Today, 7:30 PM
+                                </p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="fas fa-map-marker-alt mr-1"></i> Alex's Place
+                                </p>
+                            </div>
+                            <button class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                        <div class="mt-4 flex justify-between items-center">
+                            <div class="flex -space-x-2">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/32.jpg" alt="Friend 2">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/22.jpg" alt="Friend 3">
+                                <div class="flex items-center justify-center w-8 h-8 rounded-full border-2 border-white dark:border-gray-800 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 text-xs font-medium">
+                                    +4
+                                </div>
+                            </div>
+                            <button class="bg-purple-100 dark:bg-purple-900 hover:bg-purple-200 dark:hover:bg-purple-800 text-purple-600 dark:text-purple-300 px-3 py-1 rounded-full text-xs font-medium">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Event Card 2 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden event-card">
+                    <div class="relative">
+                        <img class="h-40 w-full object-cover" src="https://images.unsplash.com/photo-1470114716159-e389f8712fda?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Event image">
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+                                <i class="fas fa-question-circle mr-1"></i> Pending
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Weekend Hiking Trip</h3>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="far fa-clock mr-1"></i> Sat, Jun 10, 8:00 AM
+                                </p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="fas fa-map-marker-alt mr-1"></i> Blue Mountain Trail
+                                </p>
+                            </div>
+                            <button class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                        <div class="mt-4 flex justify-between items-center">
+                            <div class="flex -space-x-2">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/46.jpg" alt="Friend 4">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/33.jpg" alt="Friend 5">
+                                <div class="flex items-center justify-center w-8 h-8 rounded-full border-2 border-white dark:border-gray-800 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 text-xs font-medium">
+                                    +2
+                                </div>
+                            </div>
+                            <button class="bg-purple-100 dark:bg-purple-900 hover:bg-purple-200 dark:hover:bg-purple-800 text-purple-600 dark:text-purple-300 px-3 py-1 rounded-full text-xs font-medium">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Event Card 3 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden event-card">
+                    <div class="relative">
+                        <img class="h-40 w-full object-cover" src="https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Event image">
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                <i class="fas fa-calendar-check mr-1"></i> Planned
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Beach Bonfire</h3>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="far fa-clock mr-1"></i> Sat, Jun 17, 6:00 PM
+                                </p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="fas fa-map-marker-alt mr-1"></i> Sunset Beach
+                                </p>
+                            </div>
+                            <button class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                        <div class="mt-4 flex justify-between items-center">
+                            <div class="relative pt-1 w-full mr-3">
+                                <div class="flex items-center justify-between">
+                                    <div class="text-left">
+                                        <span class="text-xs font-semibold inline-block text-gray-600 dark:text-gray-300">
+                                            5/12 confirmed
+                                        </span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-xs font-semibold inline-block text-purple-600 dark:text-purple-300">
+                                            42%
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="flex h-2 mb-4 overflow-hidden text-xs bg-purple-200 rounded dark:bg-purple-700">
+                                    <div style="width: 42%" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-purple-600"></div>
+                                </div>
+                            </div>
+                            <button class="bg-purple-100 dark:bg-purple-900 hover:bg-purple-200 dark:hover:bg-purple-800 text-purple-600 dark:text-purple-300 px-3 py-1 rounded-full text-xs font-medium">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Event Card 4 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden event-card">
+                    <div class="relative">
+                        <img class="h-40 w-full object-cover" src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Event image">
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200">
+                                <i class="fas fa-film mr-1"></i> Movie Night
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Outdoor Cinema</h3>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="far fa-clock mr-1"></i> Fri, Jun 23, 8:30 PM
+                                </p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="fas fa-map-marker-alt mr-1"></i> Central Park
+                                </p>
+                            </div>
+                            <button class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                        <div class="mt-4 flex justify-between items-center">
+                            <div class="flex -space-x-2">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/44.jpg" alt="Friend 6">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/75.jpg" alt="Friend 7">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/68.jpg" alt="Friend 8">
+                                <div class="flex items-center justify-center w-8 h-8 rounded-full border-2 border-white dark:border-gray-800 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 text-xs font-medium">
+                                    +5
+                                </div>
+                            </div>
+                            <button class="bg-purple-100 dark:bg-purple-900 hover:bg-purple-200 dark:hover:bg-purple-800 text-purple-600 dark:text-purple-300 px-3 py-1 rounded-full text-xs font-medium">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Event Card 5 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden event-card">
+                    <div class="relative">
+                        <img class="h-40 w-full object-cover" src="https://images.unsplash.com/photo-1555244162-803834f70033?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Event image">
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                                <i class="fas fa-calendar-times mr-1"></i> Cancelled
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Brewery Tour</h3>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="far fa-clock mr-1"></i> Sun, May 28, 3:00 PM
+                                </p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="fas fa-map-marker-alt mr-1"></i> Local Craft Brewery
+                                </p>
+                            </div>
+                            <button class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                        <div class="mt-4 flex justify-between items-center">
+                            <div class="flex -space-x-2">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/22.jpg" alt="Friend 9">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/55.jpg" alt="Friend 10">
+                            </div>
+                            <button class="bg-purple-100 dark:bg-purple-900 hover:bg-purple-200 dark:hover:bg-purple-800 text-purple-600 dark:text-purple-300 px-3 py-1 rounded-full text-xs font-medium">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Event Card 6 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden event-card">
+                    <div class="relative">
+                        <img class="h-40 w-full object-cover" src="https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Event image">
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                <i class="fas fa-check-circle mr-1"></i> Completed
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Birthday Concert</h3>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="far fa-clock mr-1"></i> Sat, May 20, 7:00 PM
+                                </p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="fas fa-map-marker-alt mr-1"></i> Downtown Arena
+                                </p>
+                            </div>
+                            <button class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                        <div class="mt-4 flex justify-between items-center">
+                            <div class="flex -space-x-2">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/32.jpg" alt="Friend 2">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/22.jpg" alt="Friend 3">
+                                <img class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/46.jpg" alt="Friend 4">
+                                <div class="flex items-center justify-center w-8 h-8 rounded-full border-2 border-white dark:border-gray-800 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 text-xs font-medium">
+                                    +3
+                                </div>
+                            </div>
+                            <button class="bg-purple-100 dark:bg-purple-900 hover:bg-purple-200 dark:hover:bg-purple-800 text-purple-600 dark:text-purple-300 px-3 py-1 rounded-full text-xs font-medium">
+                                View Photos
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 flex justify-center">
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                    <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white dark:bg-gray-800 text-sm font-medium text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+                        <span class="sr-only">Previous</span>
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                    <a href="#" aria-current="page" class="z-10 bg-purple-50 dark:bg-purple-900 border-purple-500 dark:border-purple-700 text-purple-600 dark:text-purple-300 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                        1
+                    </a>
+                    <a href="#" class="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                        2
+                    </a>
+                    <a href="#" class="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                        3
+                    </a>
+                    <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-300">
+                        ...
+                    </span>
+                    <a href="#" class="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                        8
+                    </a>
+                    <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white dark:bg-gray-800 text-sm font-medium text-gray-500 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+                        <span class="sr-only">Next</span>
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+        
+        <!-- Friends Section (Hidden by default) -->
+        <div id="friends-section" class="px-4 sm:px-0" style="display: none;">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">My Friends</h1>
+                <div class="flex space-x-2">
+                    <div class="relative">
+                        <input type="text" placeholder="Search friends..." class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md py-2 pl-3 pr-8 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-transparent text-sm w-64">
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                            <i class="fas fa-search text-gray-400"></i>
+                        </div>
+                    </div>
+                    <button class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium flex items-center">
+                        <i class="fas fa-user-plus mr-2"></i> Add Friend
+                    </button>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Friend 1 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                    <div class="h-24 bg-gradient-to-r from-purple-500 to-pink-500"></div>
+                    <div class="px-5 pb-5 relative">
+                        <div class="absolute -top-8 left-5">
+                            <img class="w-16 h-16 rounded-full border-4 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                        </div>
+                        <div class="pt-8 flex justify-end">
+                            <span class="inline-flex rounded-md shadow-sm">
+                                <button type="button" class="relative inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-sm leading-5 font-medium rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:text-gray-500 dark:hover:text-gray-300 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue active:bg-gray-50 active:text-gray-800 transition ease-in-out duration-150">
+                                    <i class="fas fa-ellipsis-v text-xs"></i>
+                                </button>
+                            </span>
+                        </div>
+                        <div class="mt-1">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Sarah Johnson</h3>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">@sarahj</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">Loves hiking, photography, and trying new restaurants</p>
+                            <div class="mt-3 flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-users mr-1.5"></i>
+                                <span>12 mutual friends</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex space-x-2">
+                            <button class="flex-1 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-comment-alt mr-2"></i> Message
+                            </button>
+                            <button class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-calendar-alt mr-2"></i> Plan Event
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Friend 2 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                    <div class="h-24 bg-gradient-to-r from-blue-500 to-teal-400"></div>
+                    <div class="px-5 pb-5 relative">
+                        <div class="absolute -top-8 left-5">
+                            <img class="w-16 h-16 rounded-full border-4 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/32.jpg" alt="Friend 2">
+                        </div>
+                        <div class="pt-8 flex justify-end">
+                            <span class="inline-flex rounded-md shadow-sm">
+                                <button type="button" class="relative inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-sm leading-5 font-medium rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:text-gray-500 dark:hover:text-gray-300 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue active:bg-gray-50 active:text-gray-800 transition ease-in-out duration-150">
+                                    <i class="fas fa-ellipsis-v text-xs"></i>
+                                </button>
+                            </span>
+                        </div>
+                        <div class="mt-1">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Michael Chen</h3>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">@michaelc</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">Avid gamer, coffee enthusiast, and weekend chef</p>
+                            <div class="mt-3 flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-users mr-1.5"></i>
+                                <span>8 mutual friends</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex space-x-2">
+                            <button class="flex-1 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-comment-alt mr-2"></i> Message
+                            </button>
+                            <button class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-calendar-alt mr-2"></i> Plan Event
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Friend 3 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                    <div class="h-24 bg-gradient-to-r from-yellow-500 to-orange-500"></div>
+                    <div class="px-5 pb-5 relative">
+                        <div class="absolute -top-8 left-5">
+                            <img class="w-16 h-16 rounded-full border-4 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/22.jpg" alt="Friend 3">
+                        </div>
+                        <div class="pt-8 flex justify-end">
+                            <span class="inline-flex rounded-md shadow-sm">
+                                <button type="button" class="relative inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-sm leading-5 font-medium rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:text-gray-500 dark:hover:text-gray-300 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue active:bg-gray-50 active:text-gray-800 transition ease-in-out duration-150">
+                                    <i class="fas fa-ellipsis-v text-xs"></i>
+                                </button>
+                            </span>
+                        </div>
+                        <div class="mt-1">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Emma Wilson</h3>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">@emmaw</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">Travel blogger, bookworm, and yoga instructor</p>
+                            <div class="mt-3 flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-users mr-1.5"></i>
+                                <span>5 mutual friends</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex space-x-2">
+                            <button class="flex-1 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-comment-alt mr-2"></i> Message
+                            </button>
+                            <button class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-calendar-alt mr-2"></i> Plan Event
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Friend 4 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                    <div class="h-24 bg-gradient-to-r from-green-500 to-emerald-400"></div>
+                    <div class="px-5 pb-5 relative">
+                        <div class="absolute -top-8 left-5">
+                            <img class="w-16 h-16 rounded-full border-4 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/46.jpg" alt="Friend 4">
+                        </div>
+                        <div class="pt-8 flex justify-end">
+                            <span class="inline-flex rounded-md shadow-sm">
+                                <button type="button" class="relative inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-sm leading-5 font-medium rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:text-gray-500 dark:hover:text-gray-300 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue active:bg-gray-50 active:text-gray-800 transition ease-in-out duration-150">
+                                    <i class="fas fa-ellipsis-v text-xs"></i>
+                                </button>
+                            </span>
+                        </div>
+                        <div class="mt-1">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">David Kim</h3>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">@davidk</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">Tech geek, movie buff, and basketball player</p>
+                            <div class="mt-3 flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-users mr-1.5"></i>
+                                <span>10 mutual friends</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex space-x-2">
+                            <button class="flex-1 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-comment-alt mr-2"></i> Message
+                            </button>
+                            <button class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-calendar-alt mr-2"></i> Plan Event
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Friend 5 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                    <div class="h-24 bg-gradient-to-r from-red-500 to-pink-500"></div>
+                    <div class="px-5 pb-5 relative">
+                        <div class="absolute -top-8 left-5">
+                            <img class="w-16 h-16 rounded-full border-4 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/33.jpg" alt="Friend 5">
+                        </div>
+                        <div class="pt-8 flex justify-end">
+                            <span class="inline-flex rounded-md shadow-sm">
+                                <button type="button" class="relative inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-sm leading-5 font-medium rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:text-gray-500 dark:hover:text-gray-300 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue active:bg-gray-50 active:text-gray-800 transition ease-in-out duration-150">
+                                    <i class="fas fa-ellipsis-v text-xs"></i>
+                                </button>
+                            </span>
+                        </div>
+                        <div class="mt-1">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Lisa Rodriguez</h3>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">@lisar</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">Artist, musician, and coffee shop enthusiast</p>
+                            <div class="mt-3 flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-users mr-1.5"></i>
+                                <span>7 mutual friends</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex space-x-2">
+                            <button class="flex-1 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-comment-alt mr-2"></i> Message
+                            </button>
+                            <button class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-calendar-alt mr-2"></i> Plan Event
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Friend 6 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                    <div class="h-24 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+                    <div class="px-5 pb-5 relative">
+                        <div class="absolute -top-8 left-5">
+                            <img class="w-16 h-16 rounded-full border-4 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/men/55.jpg" alt="Friend 6">
+                        </div>
+                        <div class="pt-8 flex justify-end">
+                            <span class="inline-flex rounded-md shadow-sm">
+                                <button type="button" class="relative inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-sm leading-5 font-medium rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:text-gray-500 dark:hover:text-gray-300 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue active:bg-gray-50 active:text-gray-800 transition ease-in-out duration-150">
+                                    <i class="fas fa-ellipsis-v text-xs"></i>
+                                </button>
+                            </span>
+                        </div>
+                        <div class="mt-1">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">James Taylor</h3>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">@jamest</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">Fitness trainer, nutritionist, and adventure seeker</p>
+                            <div class="mt-3 flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-users mr-1.5"></i>
+                                <span>9 mutual friends</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex space-x-2">
+                            <button class="flex-1 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-comment-alt mr-2"></i> Message
+                            </button>
+                            <button class="flex-1 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 px-4 py-2 rounded-md text-sm font-medium">
+                                <i class="fas fa-calendar-alt mr-2"></i> Plan Event
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 flex justify-center">
+                <button class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium">
+                    <i class="fas fa-redo mr-2"></i> Load More Friends
+                </button>
+            </div>
+        </div>
+        
+        <!-- Chat Section (Hidden by default) -->
+        <div id="chat-section" class="px-4 sm:px-0" style="display: none;">
+            <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                <div class="flex flex-col h-[calc(100vh_-_120px)] sm:h-[calc(100vh_-_160px)]">
+                    <!-- Chat header -->
+                    <div class="px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                        <div class="flex items-center">
+                            <img class="w-10 h-10 rounded-full" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                            <div class="ml-3">
+                                <h2 class="text-lg font-semibold text-gray-800 dark:text-white">Sarah Johnson</h2>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">Online <span class="inline-block w-2 h-2 bg-green-500 rounded-full ml-1"></span></p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button class="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
+                                <i class="fas fa-phone-alt"></i>
+                            </button>
+                            <button class="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
+                                <i class="fas fa-video"></i>
+                            </button>
+                            <button class="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Chat messages -->
+                    <div class="flex-1 p-4 overflow-y-auto" id="chat-messages">
+                        <div class="space-y-4">
+                            <!-- Date divider -->
+                            <div class="relative flex py-2 items-center">
+                                <div class="flex-grow border-t border-gray-200 dark:border-gray-700"></div>
+                                <span class="flex-shrink mx-4 text-xs text-gray-500 dark:text-gray-400">Today</span>
+                                <div class="flex-grow border-t border-gray-200 dark:border-gray-700"></div>
+                            </div>
+                            
+                            <!-- Friend message -->
+                            <div class="flex items-start chat-message">
+                                <img class="w-8 h-8 rounded-full" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                                <div class="ml-3 max-w-xs sm:max-w-md">
+                                    <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-3">
+                                        <p class="text-sm text-gray-800 dark:text-gray-200">Hey! About tomorrow's game night, should I bring snacks?</p>
+                                    </div>
+                                    <div class="mt-1 flex items-center text-xs text-gray-500 dark:text-gray-400">
+                                        <span>10:04 AM</span>
+                                        <i class="fas fa-check ml-1 text-blue-500"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- User message -->
+                            <div class="flex items-start justify-end chat-message">
+                                <div class="mr-3 max-w-xs sm:max-w-md text-right">
+                                    <div class="bg-purple-600 rounded-lg p-3">
+                                        <p class="text-sm text-white">Yes please! Maybe some chips and dip? Also, don't forget about the tournament bracket we made last time 😄</p>
+                                    </div>
+                                    <div class="mt-1 flex items-center justify-end text-xs text-gray-500 dark:text-gray-400">
+                                        <i class="fas fa-check mr-1 text-blue-500"></i>
+                                        <span>10:07 AM</span>
+                                    </div>
+                                </div>
+                                <img class="w-8 h-8 rounded-full" src="https://randomuser.me/api/portraits/women/44.jpg" alt="User">
+                            </div>
+                            
+                            <!-- Friend message -->
+                            <div class="flex items-start chat-message">
+                                <img class="w-8 h-8 rounded-full" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                                <div class="ml-3 max-w-xs sm:max-w-md">
+                                    <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-3">
+                                        <p class="text-sm text-gray-800 dark:text-gray-200">Of course! I'll bring my famous guacamole. Btw, how many people are coming? Michael said he might be late.</p>
+                                    </div>
+                                    <div class="mt-1 flex items-center text-xs text-gray-500 dark:text-gray-400">
+                                        <span>10:10 AM</span>
+                                        <i class="fas fa-check ml-1 text-blue-500"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- User message -->
+                            <div class="flex items-start justify-end chat-message">
+                                <div class="mr-3 max-w-xs sm:max-w-md text-right">
+                                    <div class="bg-purple-600 rounded-lg p-3">
+                                        <p class="text-sm text-white">7 confirmed so far, plus 2 maybes. Alex is bringing his new Switch games too. Michael can join after 8:30, that's fine!</p>
+                                    </div>
+                                    <div class="mt-1 flex items-center justify-end text-xs text-gray-500 dark:text-gray-400">
+                                        <i class="fas fa-check mr-1 text-blue-500"></i>
+                                        <span>10:12 AM</span>
+                                    </div>
+                                </div>
+                                <img class="w-8 h-8 rounded-full" src="https://randomuser.me/api/portraits/women/44.jpg" alt="User">
+                            </div>
+                            
+                            <!-- Friend message with image -->
+                            <div class="flex items-start chat-message">
+                                <img class="w-8 h-8 rounded-full" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                                <div class="ml-3 max-w-xs sm:max-w-md">
+                                    <div class="bg-gray-100 dark:bg-gray-700 rounded-lg p-3">
+                                        <p class="text-sm text-gray-800 dark:text-gray-200">Perfect! Check out the bracket I updated with everyone's names</p>
+                                        <div class="mt-2 rounded-md overflow-hidden">
+                                            <img src="https://images.unsplash.com/photo-1542751371-adc38448a05e?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Tournament bracket" class="w-full h-auto rounded">
+                                        </div>
+                                    </div>
+                                    <div class="mt-1 flex items-center text-xs text-gray-500 dark:text-gray-400">
+                                        <span>10:15 AM</span>
+                                        <i class="fas fa-check ml-1 text-blue-500"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- User message with reaction -->
+                            <div class="flex items-start justify-end chat-message">
+                                <div class="mr-3 max-w-xs sm:max-w-md text-right">
+                                    <div class="bg-purple-600 rounded-lg p-3">
+                                        <p class="text-sm text-white">This looks awesome! 🔥 Can't wait to destroy everyone at Mario Kart again 😈</p>
+                                    </div>
+                                    <div class="mt-1 flex items-center justify-end space-x-1">
+                                        <div class="text-xs text-gray-500 dark:text-gray-400">
+                                            <span>10:17 AM</span>
+                                            <i class="fas fa-check ml-1 text-blue-500"></i>
+                                        </div>
+                                        <div class="text-xs bg-gray-200 dark:bg-gray-700 rounded-full px-1">
+                                            <i class="fas fa-thumbs-up text-blue-500"></i> 1
+                                        </div>
+                                    </div>
+                                </div>
+                                <img class="w-8 h-8 rounded-full" src="https://randomuser.me/api/portraits/women/44.jpg" alt="User">
+                            </div>
+                            
+                            <!-- Friend reaction -->
+                            <div class="flex items-center justify-start chat-message">
+                                <div class="ml-11">
+                                    <div class="text-xs bg-gray-200 dark:bg-gray-700 rounded-full px-2 py-0.5 inline-block">
+                                        <i class="fas fa-laugh-squint text-yellow-500"></i> Haha!
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chat input -->
+                    <div class="p-4 border-t border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center">
+                            <button class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
+                                <i class="fas fa-paperclip"></i>
+                            </button>
+                            <button class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 ml-1">
+                                <i class="fas fa-image"></i>
+                            </button>
+                            <button class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 ml-1">
+                                <i class="fas fa-grin"></i>
+                            </button>
+                            <input type="text" placeholder="Write a message..." class="flex-1 mx-3 bg-gray-100 dark:bg-gray-700 border-none rounded-full py-2 px-4 focus:outline-none focus:ring-2 focus:ring-purple-600 text-gray-800 dark:text-gray-200">
+                            <button class="p-2 text-white bg-purple-600 hover:bg-purple-700 rounded-full">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Discover Section (Hidden by default) -->
+        <div id="discover-section" class="px-4 sm:px-0" style="display: none;">
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">Discover Hangout Ideas</h1>
+            
+            <div class="mb-6">
+                <div class="relative">
+                    <input type="text" placeholder="Search for activities, places, or themes..." class="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg py-3 pl-5 pr-12 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-600 focus:border-transparent">
+                    <div class="absolute inset-y-0 right-0 flex items-center pr-5 pointer-events-none">
+                        <i class="fas fa-search text-gray-400"></i>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-3">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
+                        <i class="fas fa-utensils mr-1"></i> Food & Drink
+                    </span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                        <i class="fas fa-hiking mr-1"></i> Outdoor
+                    </span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                        <i class="fas fa-gamepad mr-1"></i> Games
+                    </span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+                        <i class="fas fa-music mr-1"></i> Music
+                    </span>
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+                        <i class="fas fa-heart mr-1"></i> Date Night
+                    </span>
+                </div>
+            </div>
+            
+            <h2 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">Popular This Week</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Idea 1 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
+                    <div class="relative">
+                        <img class="h-48 w-full object-cover" src="https://images.unsplash.com/photo-1532635241-17ec1b49afd3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Dinner party">
+                        <div class="absolute top-2 right-2">
+                            <button class="p-2 bg-white dark:bg-gray-800 rounded-full shadow-md text-gray-800 dark:text-gray-200 hover:text-purple-600">
+                                <i class="far fa-bookmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Gourmet Dinner Party</h3>
+                            <span class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                4.8
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">Host a sophisticated dinner where everyone brings a dish from a different cuisine. Pair with wine tasting!</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-500 dark:text-gray-400 flex items-center">
+                                <i class="fas fa-user-friends mr-1"></i>
+                                4-8 people
+                            </span>
+                            <span class="text-gray-500 dark:text-gray-400 flex items-center">
+                                <i class="fas fa-wallet mr-1"></i>
+                                $$-$$$
+                            </span>
+                            <span class="text-gray-500 dark:text-gray-400 flex items-center">
+                                <i class="fas fa-clock mr-1"></i>
+                                2-3 hours
+                            </span>
+                        </div>
+                        <button class="mt-4 w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                            <i class="fas fa-plus mr-2"></i> Plan This
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Idea 2 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
+                    <div class="relative">
+                        <img class="h-48 w-full object-cover" src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Escape room">
+                        <div class="absolute top-2 right-2">
+                            <button class="p-2 bg-white dark:bg-gray-800 rounded-full shadow-md text-gray-800 dark:text-gray-200 hover:text-purple-600">
+                                <i class="far fa-bookmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Escape Room Challenge</h3>
+                            <span class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                4.9
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">Test your teamwork and problem-solving skills in a themed escape room. Many local options available!</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-500 dark:text-gray-400 flex items-center">
+                                <i class="fas fa-user-friends mr-1"></i>
+                                4-6 people
+                            </span>
+                            <span class="text-gray-500 dark:text-gray-400 flex items-center">
+                                <i class="fas fa-wallet mr-1"></i>
+                                $$-$$$
+                            </span>
+                            <span class="text-gray-500 dark:text-gray-400 flex items-center">
+                                <i class="fas fa-clock mr-1"></i>
+                                1 hour
+                            </span>
+                        </div>
+                        <button class="mt-4 w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                            <i class="fas fa-plus mr-2"></i> Plan This
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Idea 3 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
+                    <div class="relative">
+                        <img class="h-48 w-full object-cover" src="https://images.unsplash.com/photo-1546874177-9e664107314e?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Game night">
+                        <div class="absolute top-2 right-2">
+                            <button class="p-2 bg-white dark:bg-gray-800 rounded-full shadow-md text-gray-800 dark:text-gray-200 hover:text-purple-600">
+                                <i class="far fa-bookmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Board Game Tournament</h3>
+                            <span class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                4.7
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">Host a competitive (but fun!) board game night with classics and new favorites. Create a tournament bracket!</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-500 dark:text-gray-400 flex items-center">
+                                <i class="fas fa-user-friends mr-1"></i>
+                                4-12 people
+                            </span>
+                            <span class="text-gray-500 dark:text-gray-400 flex items-center">
+                                <i class="fas fa-wallet mr-1"></i>
+                                $-$$
+                            </span>
+                            <span class="text-gray-500 dark:text-gray-400 flex items-center">
+                                <i class="fas fa-clock mr-1"></i>
+                                2-4 hours
+                            </span>
+                        </div>
+                        <button class="mt-4 w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                            <i class="fas fa-plus mr-2"></i> Plan This
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <h2 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">Near You</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Local 1 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
+                    <div class="relative">
+                        <img class="h-48 w-full object-cover" src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Craft beer">
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                0.8 mi away
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">Hoppy Hour Craft Brewery</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">Sample craft beers at this local favorite. Great for casual hangouts and trying something new.</p>
+                        <div class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                            <i class="fas fa-map-marker-alt mr-2"></i>
+                            <span>123 Main St, Your City</span>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <span class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                4.5 (142)
+                            </span>
+                            <button class="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300">
+                                <i class="fas fa-arrow-right mr-1"></i> See Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Local 2 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
+                    <div class="relative">
+                        <img class="h-48 w-full object-cover" src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Restaurant">
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                1.2 mi away
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">Terra Eatery</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">Farm-to-table dining with seasonal ingredients. Perfect for group dinners and celebrations.</p>
+                        <div class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                            <i class="fas fa-map-marker-alt mr-2"></i>
+                            <span>456 Oak Ave, Your City</span>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <span class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                4.7 (89)
+                            </span>
+                            <button class="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300">
+                                <i class="fas fa-arrow-right mr-1"></i> See Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Local 3 -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300">
+                    <div class="relative">
+                        <img class="h-48 w-full object-cover" src="https://images.unsplash.com/photo-1572116469696-31de0f17cc34?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Bowling">
+                        <div class="absolute top-2 right-2">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">
+                                2.5 mi away
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">Strike & Spare Lanes</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">Retro bowling alley with cosmic bowling nights, arcade, and full bar. Great for groups!</p>
+                        <div class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                            <i class="fas fa-map-marker-alt mr-2"></i>
+                            <span>789 Pine Rd, Your City</span>
+                        </div>
+                        <div class="mt-3 flex justify-between items-center">
+                            <span class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                4.3 (217)
+                            </span>
+                            <button class="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300">
+                                <i class="fas fa-arrow-right mr-1"></i> See Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 text-center">
+                <button class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-4 py-2 rounded-md text-sm font-medium">
+                    <i class="fas fa-compass mr-2"></i> Show More Nearby Places
+                </button>
+            </div>
+        </div>
+        
+        <!-- New Event Section (Hidden by default) -->
+        <div id="new-event-section" class="px-4 sm:px-0" style="display: none;">
+            <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                <div class="p-5 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                    <h1 class="text-xl font-bold text-gray-900 dark:text-white">Create New Hangout</h1>
+                    <button class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300" onclick="showSection('dashboard')">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="p-5">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="md:col-span-2">
+                            <div class="space-y-6">
+                                <div>
+                                    <label for="event-title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Hangout Title</label>
+                                    <input type="text" id="event-title" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-purple-600 focus:border-purple-600 block w-full" placeholder="Game Night, Birthday Bash, etc.">
+                                </div>
+                                
+                                <div>
+                                    <label for="event-description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Description</label>
+                                    <textarea id="event-description" rows="3" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-purple-600 focus:border-purple-600 block w-full" placeholder="What's this hangout about?"></textarea>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="event-date" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Date</label>
+                                        <input type="date" id="event-date" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-purple-600 focus:border-purple-600 block w-full">
+                                    </div>
+                                    <div>
+                                        <label for="event-time" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Time</label>
+                                        <input type="time" id="event-time" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-purple-600 focus:border-purple-600 block w-full">
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label for="event-location" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Location</label>
+                                    <div class="relative">
+                                        <input type="text" id="event-location" class="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-purple-600 focus:border-purple-600 block w-full" placeholder="Search for a location or address">
+                                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                            <i class="fas fa-map-marker-alt text-gray-400"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Add Friends</label>
+                                    <div class="flex items-center flex-wrap gap-2">
+                                        <div class="flex items-center bg-gray-100 dark:bg-gray-700 rounded-full px-3 py-1">
+                                            <img class="w-6 h-6 rounded-full mr-2" src="https://randomuser.me/api/portraits/women/11.jpg" alt="Friend 1">
+                                            <span class="text-sm text-gray-800 dark:text-gray-200">Sarah</span>
+                                            <button class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                                                <i class="fas fa-times text-xs"></i>
+                                            </button>
+                                        </div>
+                                        <div class="flex items-center bg-gray-100 dark:bg-gray-700 rounded-full px-3 py-1">
+                                            <img class="w-6 h-6 rounded-full mr-2" src="https://randomuser.me/api/portraits/men/32.jpg" alt="Friend 2">
+                                            <span class="text-sm text-gray-800 dark:text-gray-200">Michael</span>
+                                            <button class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                                                <i class="fas fa-times text-xs"></i>
+                                            </button>
+                                        </div>
+                                        <div class="flex items-center bg-gray-100 dark:bg-gray-700 rounded-full px-3 py-1">
+                                            <img class="w-6 h-6 rounded-full mr-2" src="https://randomuser.me/api/portraits/women/22.jpg" alt="Friend 3">
+                                            <span class="text-sm text-gray-800 dark:text-gray-200">Emma</span>
+                                            <button class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                                                <i class="fas fa-times text-xs"></i>
+                                            </button>
+                                        </div>
+                                        <button class="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Visibility</label>
+                                    <div class="grid grid-cols-3 gap-3">
+                                        <button class="py-2 px-3 border border-gray-300 dark:border-gray-600 rounded-md text-sm font-medium bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 flex items-center justify-center">
+                                            <i class="fas fa-globe mr-2"></i> Public
+                                        </button>
+                                        <button class="py-2 px-3 border border-purple-500 rounded-md text-sm font-medium bg-purple-50 dark:bg-purple-900 text-purple-700 dark:text-purple-300 flex items-center justify-center">
+                                            <i class="fas fa-user-friends mr-2"></i> Friends
+                                        </button>
+                                        <button class="py-2 px-3 border border-gray-300 dark:border-gray-600 rounded-md text-sm font-medium bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 flex items-center justify-center">
+                                            <i class="fas fa-lock mr-2"></i> Private
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="border-l border-gray-200 dark:border-gray-700 pl-6">
+                            <h2 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Preview</h2>
+                            <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+                                <div class="mb-4">
+                                    <div class="h-32 bg-gradient-to-r from-purple-500 to-blue-500 rounded-lg"></div>
+                                </div>
+                                <h3 class="font-semibold text-gray-800 dark:text-white mb-1" id="preview-title">Enter a title to see preview</h3>
+                                <p class="text-sm text-gray-600 dark:text-gray-300 mb-2" id="preview-date-time">
+                                    <i class="far fa-clock mr-1"></i> Select date and time
+                                </p>
+                                <p class="text-sm text-gray-600 dark:text-gray-300 mb-3" id="preview-location">
+                                    <i class="fas fa-map-marker-alt mr-1"></i> No location set
+                                </p>
+                                <div class="flex items-center">
+                                    <div class="flex -space-x-2">
+                                        <div class="w-8 h-8 rounded-full border-2 border-white dark:border-gray-800 bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-300 text-xs font-medium flex items-center justify-center">
+                                            <i class="fas fa-user"></i>
+                                        </div>
+                                    </div>
+                                    <div class="ml-2 text-xs text-gray-500 dark:text-gray-400">
+                                        You're hosting
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6">
+                                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Quick Actions</h3>
+                                <div class="space-y-2">
+                                    <button class="w-full flex items-center px-3 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-md text-left text-sm text-gray-700 dark:text-gray-300">
+                                        <i class="fas fa-calendar-plus mr-2 text-purple-600 dark:text-purple-400"></i>
+                                        Add to Calendar
+                                    </button>
+                                    <button class="w-full flex items-center px-3 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-md text-left text-sm text-gray-700 dark:text-gray-300">
+                                        <i class="fas fa-link mr-2 text-purple-600 dark:text-purple-400"></i>
+                                        Copy Shareable Link
+                                    </button>
+                                    <button class="w-full flex items-center px-3 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-md text-left text-sm text-gray-700 dark:text-gray-300">
+                                        <i class="fas fa-poll mr-2 text-purple-600 dark:text-purple-400"></i>
+                                        Create Decision Poll
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                                <button class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-md text-sm font-medium">
+                                    Create Hangout
+                                </button>
+                                <button class="w-full mt-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 py-2 px-4 rounded-md text-sm font-medium">
+                                    Save Draft
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Profile Section (Hidden by default) -->
+        <div id="profile-section" class="px-4 sm:px-0" style="display: none;">
+            <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                <div class="h-32 bg-gradient-to-r from-purple-600 to-blue-500"></div>
+                <div class="px-5 pb-5 relative">
+                    <div class="absolute -top-16 left-5">
+                        <img class="w-32 h-32 rounded-full border-4 border-white dark:border-gray-800" src="https://randomuser.me/api/portraits/women/44.jpg" alt="User profile">
+                    </div>
+                    <div class="pt-16 flex justify-end">
+                        <button class="p-1 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                    </div>
+                    <div class="mt-2">
+                        <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Jane Cooper</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">@janecooper • San Francisco, CA</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-300 mt-3">Love organizing hangouts with friends! Always down for game nights, hiking adventures, and trying new restaurants.</p>
+                        <div class="mt-4 flex space-x-4 text-sm">
+                            <span class="text-gray-600 dark:text-gray-300 flex items-center">
+                                <i class="fas fa-users mr-1.5"></i>
+                                <span>142 friends</span>
+                            </span>
+                            <span class="text-gray-600 dark:text-gray-300 flex items-center">
+                                <i class="fas fa-calendar-alt mr-1.5"></i>
+                                <span>24 events hosted</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="border-t border-gray-200 dark:border-gray-700 p-5">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Upcoming Hangouts</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 h-12 w-12 rounded-md bg-purple-100 dark:bg-purple-900 flex items-center justify-center text-purple-600 dark:text-purple-300">
+                                <i class="fas fa-gamepad text-xl"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h4 class="text-sm font-medium text-gray-800 dark:text-white">Game Night Extravaganza</h4>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="far fa-clock mr-1"></i> Today, 7:30 PM • <span class="text-purple-600 dark:text-purple-400">Hosting</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 h-12 w-12 rounded-md bg-blue-100 dark:bg-blue-900 flex items-center justify-center text-blue-600 dark:text-blue-300">
+                                <i class="fas fa-hiking text-xl"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h4 class="text-sm font-medium text-gray-800 dark:text-white">Weekend Hiking Trip</h4>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="far fa-clock mr-1"></i> Sat, Jun 10 • <span class="text-blue-600 dark:text-blue-400">Attending</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 h-12 w-12 rounded-md bg-green-100 dark:bg-green-900 flex items-center justify-center text-green-600 dark:text-green-300">
+                                <i class="fas fa-birthday-cake text-xl"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h4 class="text-sm font-medium text-gray-800 dark:text-white">Emma's Birthday</h4>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    <i class="far fa-clock mr-1"></i> Tue, Jun 13 • <span class="text-green-600 dark:text-green-400">Invited</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="border-t border-gray-200 dark:border-gray-700 p-5">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Past Hangouts</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="relative group">
+                            <img class="w-full h-24 object-cover rounded-md" src="https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Past event">
+                            <div class="absolute inset-0 bg-black bg-opacity-30 rounded-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">Birthday Concert • May 20</span>
+                            </div>
+                        </div>
+                        <div class="relative group">
+                            <img class="w-full h-24 object-cover rounded-md" src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Past event">
+                            <div class="absolute inset-0 bg-black bg-opacity-30 rounded-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">Brewery Tour • May 14</span>
+                            </div>
+                        </div>
+                        <div class="relative group">
+                            <img class="w-full h-24 object-cover rounded-md" src="https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Past event">
+                            <div class="absolute inset-0 bg-black bg-opacity-30 rounded-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">Game Night • Apr 30</span>
+                            </div>
+                        </div>
+                        <div class="relative group">
+                            <img class="w-full h-24 object-cover rounded-md" src="https://images.unsplash.com/photo-1532635241-17ec1b49afd3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=60" alt="Past event">
+                            <div class="absolute inset-0 bg-black bg-opacity-30 rounded-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <span class="text-white text-sm font-medium">Dinner Party • Apr 15</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <button class="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300">
+                            View All Memories
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Mobile Navigation (visible only on mobile) -->
+    <div class="sm:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+        <div class="flex justify-around">
+            <button class="py-3 px-4 flex flex-col items-center text-purple-600 dark:text-purple-400" onclick="showSection('dashboard')">
+                <i class="fas fa-home text-lg mb-1"></i>
+                <span class="text-xs">Home</span>
+            </button>
+            <button class="py-3 px-4 flex flex-col items-center text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300" onclick="showSection('events')">
+                <i class="fas fa-calendar-alt text-lg mb-1"></i>
+                <span class="text-xs">Events</span>
+            </button>
+            <button class="py-3 px-4 flex flex-col items-center text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300" onclick="showSection('friends')">
+                <i class="fas fa-user-friends text-lg mb-1"></i>
+                <span class="text-xs">Friends</span>
+            </button>
+            <button class="py-3 px-4 flex flex-col items-center text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300" onclick="showSection('discover')">
+                <i class="fas fa-compass text-lg mb-1"></i>
+                <span class="text-xs">Discover</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Theme toggle functionality
+        const themeToggle = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+        
+        if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            html.classList.add('dark');
+        } else {
+            html.classList.remove('dark');
+        }
+        
+        themeToggle.addEventListener('click', () => {
+            html.classList.toggle('dark');
+            localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
+        });
+        
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const mobileMenu = document.getElementById('mobile-menu');
+            const mobileMenuIcon = document.getElementById('mobile-menu-icon');
+            
+            if (mobileMenu.classList.contains('hidden')) {
+                mobileMenu.classList.remove('hidden');
+                mobileMenuIcon.classList.remove('fa-bars');
+                mobileMenuIcon.classList.add('fa-times');
+            } else {
+                mobileMenu.classList.add('hidden');
+                mobileMenuIcon.classList.add('fa-bars');
+                mobileMenuIcon.classList.remove('fa-times');
+            }
+        }
+        
+        // User dropdown toggle
+        function toggleDropdown(dropdownId) {
+            const dropdown = document.getElementById(dropdownId);
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+        
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.matches('#user-menu-button') && !event.target.closest('#user-dropdown')) {
+                const dropdown = document.getElementById('user-dropdown');
+                if (dropdown) dropdown.style.display = 'none';
+            }
+        });
+        
+        // Section navigation
+        function showSection(sectionId) {
+            // Hide all sections
+            document.getElementById('dashboard-section').style.display = 'none';
+            document.getElementById('events-section').style.display = 'none';
+            document.getElementById('friends-section').style.display = 'none';
+            document.getElementById('chat-section').style.display = 'none';
+            document.getElementById('discover-section').style.display = 'none';
+            document.getElementById('new-event-section').style.display = 'none';
+            document.getElementById('profile-section').style.display = 'none';
+            
+            // Show the selected section
+            document.getElementById(`${sectionId}-section`).style.display = 'block';
+            
+            // Update active tab in main navigation
+            const navLinks = document.querySelectorAll('.flex.space-x-8 a');
+            navLinks.forEach(link => {
+                link.classList.remove('border-purple-500', 'text-gray-900', 'dark:text-white');
+                link.classList.add('border-transparent', 'text-gray-500', 'dark:text-gray-300');
+            });
+            
+            // Update active tab in mobile navigation
+            const mobileNavLinks = document.querySelectorAll('.sm\\:hidden.bg-white a');
+            mobileNavLinks.forEach(link => {
+                link.classList.remove('bg-purple-50', 'dark:bg-gray-700', 'border-purple-500', 'text-purple-700', 'dark:text-purple-300');
+                link.classList.add('border-transparent', 'text-gray-500', 'dark:text-gray-300');
+            });
+            
+            // Special case for dashboard which is on page load
+            if (sectionId === 'dashboard') {
+                document.querySelector('.flex.space-x-8 a:first-child').classList.add('border-purple-500', 'text-gray-900', 'dark:text-white');
+                document.querySelector('.flex.space-x-8 a:first-child').classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-300');
+            } else {
+                // Update the clicked link in main navigation
+                const navLinks = document.querySelectorAll('.flex.space-x-8 a');
+                navLinks.forEach(link => {
+                    if (link.getAttribute('onclick').includes(sectionId)) {
+                        link.classList.add('border-purple-500', 'text-gray-900', 'dark:text-white');
+                        link.classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-300');
+                    }
+                });
+                
+                // Update the clicked link in mobile navigation
+                const mobileNavLinks = document.querySelectorAll('.sm\\:hidden.bg-white a');
+                mobileNavLinks.forEach(link => {
+                    if (link.getAttribute('onclick').includes(sectionId)) {
+                        link.classList.add('bg-purple-50', 'dark:bg-gray-700', 'border-purple-500', 'text-purple-700', 'dark:text-purple-300');
+                        link.classList.remove('border-transparent', 'text-gray-500', 'dark:text-gray-300');
+                    }
+                });
+            }
+            
+            // Update bottom mobile navigation
+            const bottomNavButtons = document.querySelectorAll('.sm\\:hidden button');
+            bottomNavButtons.forEach(button => {
+                button.classList.remove('text-purple-600', 'dark:text-purple-400');
+                button.classList.add('text-gray-500', 'dark:text-gray-400');
+                
+                if (button.getAttribute('onclick').includes(sectionId)) {
+                    button.classList.add('text-purple-600', 'dark:text-purple-400');
+                    button.classList.remove('text-gray-500', 'dark:text-gray-400');
+                }
+            });
+            
+            // Close mobile menu if open
+            const mobileMenu = document.getElementById('mobile-menu');
+            if (!mobileMenu.classList.contains('hidden')) {
+                toggleMobileMenu();
+            }
+        }
+        
+        // Sign out buttons
+        document.getElementById('sign-out')?.addEventListener('click', function() {
+            alert('You have been signed out.');
+            // Here you would normally redirect to login page
+        });
+        
+        document.getElementById('mobile-sign-out')?.addEventListener('click', function() {
+            alert('You have been signed out.');
+            // Here you would normally redirect to login page
+        });
+        
+        // Form field updates for new event preview
+        document.getElementById('event-title')?.addEventListener('input', function() {
+            document.getElementById('preview-title').textContent = this.value || 'Enter a title to see preview';
+        });
+        
+        document.getElementById('event-date')?.addEventListener('change', updateDateTimePreview);
+        document.getElementById('event-time')?.addEventListener('change', updateDateTimePreview);
+        
+        function updateDateTimePreview() {
+            const date = document.getElementById('event-date').value;
+            const time = document.getElementById('event-time').value;
+            
+            if (date || time) {
+                let displayText = '';
+                if (date) {
+                    const dateObj = new Date(date);
+                    const options = { weekday: 'short', month: 'short', day: 'numeric' };
+                    displayText += dateObj.toLocaleDateString('en-US', options);
+                }
+                if (time) {
+                    if (date) displayText += ' • ';
+                    const [hours, minutes] = time.split(':');
+                    const hour = parseInt(hours) > 12 ? parseInt(hours) - 12 : hours;
+                    const ampm = parseInt(hours) >= 12 ? 'PM' : 'AM';
+                    displayText += `${hour}:${minutes} ${ampm}`;
+                }
+                document.getElementById('preview-date-time').innerHTML = `<i class="far fa-clock mr-1"></i> ${displayText}`;
+            } else {
+                document.getElementById('preview-date-time').innerHTML = '<i class="far fa-clock mr-1"></i> Select date and time';
+            }
+        }
+        
+        document.getElementById('event-location')?.addEventListener('input', function() {
+            document.getElementById('preview-location').innerHTML = `<i class="fas fa-map-marker-alt mr-1"></i> ${this.value || 'No location set'}`;
+        });
+    </script>
+</body>
+</html>
