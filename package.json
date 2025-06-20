@@ -1,0 +1,48 @@
+{
+  "name": "hangsync",
+  "version": "1.0.0",
+  "description": "A mobile app for planning casual hangouts with your social circle",
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "server": "node server/index.js",
+    "dev": "concurrently \"npm run start\" \"npm run server\""
+  },
+  "dependencies": {
+    "@react-navigation/bottom-tabs": "^6.5.11",
+    "@react-navigation/native": "^6.1.9",
+    "@react-navigation/stack": "^6.3.20",
+    "expo": "~50.0.0",
+    "expo-status-bar": "~1.11.1",
+    "expo-image-picker": "~14.7.1",
+    "react": "18.2.0",
+    "react-native": "0.73.2",
+    "react-native-gesture-handler": "~2.14.0",
+    "react-native-safe-area-context": "4.8.2",
+    "react-native-screens": "~3.29.0",
+    "react-native-vector-icons": "^10.0.3",
+    "react-native-reanimated": "~3.6.0",
+    "d3": "^7.8.5",
+    "react-native-svg": "14.1.0",
+    "redux": "^5.0.1",
+    "react-redux": "^9.1.0",
+    "@reduxjs/toolkit": "^2.1.0",
+    "expo-secure-store": "~12.8.1",
+    
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "body-parser": "^1.20.2",
+    "mongoose": "^7.5.0",
+    "jsonwebtoken": "^9.0.1",
+    "bcryptjs": "^2.4.3"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.20.0",
+    "concurrently": "^8.2.2",
+    "nodemon": "^3.0.1"
+  },
+  "private": true
+}
