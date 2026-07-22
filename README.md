@@ -29,25 +29,26 @@ The repository contains an Expo React Native client and an Express backend. Clie
 ## Architecture Diagram
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 55, "rankSpacing": 70, "curve": "basis"}, "themeVariables": {"fontSize": "16px", "fontFamily": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"}}}%%
 flowchart TD
   Mobile["Expo Mobile App"] --> Navigation["React Navigation"]
-  Navigation --> Screens["Auth, Home, Connections, Hangouts"]
+  Navigation --> Screens["Auth, Home,<br/>Connections, Hangouts"]
   Screens --> Redux["Redux Toolkit State"]
   Redux --> API["Express API"]
   API --> Models["Mongoose Models"]
   Models --> MongoDB["MongoDB Database"]
   API --> Redux
-  Screens --> Graph["Connection Graph Visualization"]
+  Screens --> Graph["Connection Graph<br/>Visualization"]
 
-  classDef inputs fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E,stroke-width:2px;
-  classDef process fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95,stroke-width:2px;
-  classDef data fill:#CCFBF1,stroke:#0D9488,color:#134E4A,stroke-width:2px;
-  classDef agent fill:#FCE7F3,stroke:#DB2777,color:#831843,stroke-width:2px;
-  classDef output fill:#FEF9C3,stroke:#CA8A04,color:#713F12,stroke-width:2px;
+  classDef inputs fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E,stroke-width:2.5px;
+  classDef process fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95,stroke-width:2.5px;
+  classDef data fill:#CCFBF1,stroke:#0D9488,color:#134E4A,stroke-width:2.5px;
+  classDef agent fill:#FCE7F3,stroke:#DB2777,color:#831843,stroke-width:2.5px;
+  classDef output fill:#FEF9C3,stroke:#CA8A04,color:#713F12,stroke-width:2.5px;
   class Mobile inputs;
   class Navigation,Screens,Redux,API,Graph process;
   class Models,MongoDB data;
-  linkStyle default stroke:#475569,stroke-width:2px;
+  linkStyle default stroke:#475569,stroke-width:2.5px;
 ```
 
 ## Technology Stack
