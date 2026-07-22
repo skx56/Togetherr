@@ -26,6 +26,20 @@ Hangzy combines mobile social workflows with a backend for authentication, users
 
 The repository contains an Expo React Native client and an Express backend. Client navigation, screens, services, and shared components are organized under app, while server models and routes live under server.
 
+## Architecture Diagram
+
+```mermaid
+flowchart TD
+  Mobile["Expo Mobile App"] --> Navigation["React Navigation"]
+  Navigation --> Screens["Auth, Home, Connections, Hangouts"]
+  Screens --> Redux["Redux Toolkit State"]
+  Redux --> API["Express API"]
+  API --> Models["Mongoose Models"]
+  Models --> MongoDB["MongoDB Database"]
+  API --> Redux
+  Screens --> Graph["Connection Graph Visualization"]
+```
+
 ## Technology Stack
 
 - React Native and Expo for cross-platform mobile delivery.
