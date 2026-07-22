@@ -1,1 +1,58 @@
 # Hangzy
+
+<p align="center">
+<img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge" />
+  <img alt="React Native" src="https://img.shields.io/badge/React%20Native-61DAFB?style=for-the-badge" />
+  <img alt="Expo" src="https://img.shields.io/badge/Expo-000020?style=for-the-badge" />
+  <img alt="Redux" src="https://img.shields.io/badge/Redux-764ABC?style=for-the-badge" />
+  <img alt="Express" src="https://img.shields.io/badge/Express-000000?style=for-the-badge" />
+  <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge" />
+</p>
+
+<p align="center">
+  <strong>A mobile-first social coordination app for planning hangouts, managing connections, and turning intent into shared plans.</strong>
+</p>
+
+Hangzy combines mobile social workflows with a backend for authentication, users, connections, and hangout planning. The project includes a React Native app, Redux-based state modules, navigation flows, and an Express/MongoDB server.
+
+## Core Capabilities
+
+- Provides onboarding, authentication, profile, connection, request, and hangout creation screens.
+- Uses Redux slices for auth, user, connections, and hangout state.
+- Includes backend routes and models for users, connections, and hangouts.
+- Supports mobile and web execution through Expo workflows.
+
+## Technical Architecture
+
+The repository contains an Expo React Native client and an Express backend. Client navigation, screens, services, and shared components are organized under app, while server models and routes live under server.
+
+## Technology Stack
+
+- React Native and Expo for cross-platform mobile delivery.
+- React Navigation for screen flow.
+- Redux Toolkit for application state management.
+- Express, Mongoose, JWT, and bcrypt for backend services.
+- D3 and react-native-svg for connection graph visualization.
+
+## Repository Structure
+
+- `App.js` - Client application entry point.
+- `app/navigation/AppNavigator.js` - Mobile navigation setup.
+- `app/screens` - Application screens.
+- `app/services` - Redux slices and service state.
+- `server/index.js` - Backend entry point.
+- `server/models` - MongoDB data models.
+
+## Getting Started
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+## Professional Context
+
+This project demonstrates mobile product engineering, full-stack JavaScript architecture, and social planning workflow design.
