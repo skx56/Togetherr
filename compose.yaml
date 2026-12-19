@@ -1,0 +1,56 @@
+x-store: &store
+  MONGO_URL: mongodb://mongo:27017/relay
+  REDIS_URL: redis://redis:6379
+x-queue: &queue
+  AMQP_URL: amqp://relay:${QUEUE_PASSWORD:-localdev}@rabbit
+services:
+  mongo:
+    image: mongo:8
+    volumes: [messages:/data/db]
+  redis:
+    image: redis:7-alpine
+  rabbit:
+    image: rabbitmq:4-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: relay
+      RABBITMQ_DEFAULT_PASS: ${QUEUE_PASSWORD:-localdev}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 20
+  inbox:
+    image: axllent/mailpit
+    ports: ["127.0.0.1:8025:8025"]
+  mail:
+    build: .
+    command: node services/mail.js
+    restart: on-failure
+    environment:
+      <<: *queue
+      SMTP_URL: ${SMTP_URL:-smtp://inbox:1025}
+      MAIL_FROM: ${MAIL_FROM:-login@relaychat.test}
+    depends_on:
+      rabbit: { condition: service_healthy }
+      inbox: { condition: service_started }
+  users:
+    build: .
+    command: node services/auth.js
+    restart: on-failure
+    environment:
+      <<: [*store, *queue]
+      ROLE: users
+      SECURE_COOKIE: ${SECURE_COOKIE:-false}
+    depends_on:
+      rabbit: { condition: service_healthy }
+      mongo: { condition: service_started }
+      redis: { condition: service_started }
+  chat:
+    build: .
+    restart: on-failure
+    environment:
+      <<: *store
+      USER_URL: http://users:3001
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [users, mail]
+volumes:
+  messages:
