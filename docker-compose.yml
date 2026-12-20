@@ -28,7 +28,7 @@ services:
     environment:
       <<: *queue
       SMTP_URL: ${SMTP_URL:-smtp://inbox:1025}
-      MAIL_FROM: ${MAIL_FROM:-login@relaychat.test}
+      MAIL_FROM: ${MAIL_FROM:-login@chattr.test}
     depends_on:
       rabbit: { condition: service_healthy }
       inbox: { condition: service_started }

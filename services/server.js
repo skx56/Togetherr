@@ -151,5 +151,5 @@ app.use((err, req, res, next) => {
 server.listen(
   process.env.PORT || 3000,
   distributed ? "0.0.0.0" : "127.0.0.1",
-  () => console.log("RelayChat ready"),
+  () => console.log("Chattr ready"),
 );

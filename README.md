@@ -1,4 +1,4 @@
-# RelayChat
+# Chattr
 
 A responsive one-to-one messenger built from the [Small Town Coder tutorial](https://www.youtube.com/watch?v=uosSnR_3MB8) demo and architecture. This is an independent implementation. Sign in with a six-digit code, find another user with **+**, and send text or photos. The conversation list shows unread counts. Presence, typing indicators, display names and read receipts update over Socket.IO.
 

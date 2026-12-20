@@ -10,7 +10,7 @@ await channel.consume("codes", async (msg) => {
     await transport.sendMail({
       from: process.env.MAIL_FROM,
       to: email,
-      subject: "Your RelayChat verification code",
+      subject: "Your Chattr verification code",
       text: "Your code is " + code + ". It expires in five minutes.",
     });
     channel.ack(msg);

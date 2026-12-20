@@ -145,7 +145,7 @@ function Login({ enter }) {
           </button>
         )}
         <div className="logo">{verify ? <LockKeyhole /> : <Mail />}</div>
-        <h1>{verify ? "Verify Your Email" : "Welcome To RelayChat"}</h1>
+        <h1>{verify ? "Verify Your Email" : "Welcome To Chattr"}</h1>
         <p>
           {verify ? (
             <>
