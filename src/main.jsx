@@ -40,6 +40,7 @@ function Login({ enter }) {
     [error, F] = useState(""),
     [busy, B] = useState(false),
     [wait, W] = useState(0);
+  const [demoCode, setDemoCode] = useState("");
   const boxes = useRef([]);
   const challenge = useRef(null);
   const [captcha, setCaptcha] = useState(null);
@@ -111,7 +112,12 @@ function Login({ enter }) {
         });
         await enter();
       } else {
-        await api("auth/send-otp", { email, captcha });
+        const result = await api("auth/send-otp", { email, captcha });
+        setDemoCode(result.demoCode || "");
+        boxes.current.forEach((box) => {
+          if (box) box.value = "";
+        });
+        boxes.current[0]?.focus();
         V(true);
         W(30);
       }
@@ -145,9 +151,22 @@ function Login({ enter }) {
           </button>
         )}
         <div className="logo">{verify ? <LockKeyhole /> : <Mail />}</div>
-        <h1>{verify ? "Verify Your Email" : "Welcome To Chattr"}</h1>
+        <h1>
+          {verify
+            ? demoCode
+              ? "Local demo"
+              : "Verify Your Email"
+            : "Welcome To Chattr"}
+        </h1>
         <p>
-          {verify ? (
+          {verify && demoCode ? (
+            <>
+              Your demo code is{" "}
+              <strong data-testid="demo-code">{demoCode}</strong>
+              <br />
+              No email is sent. Use test accounts only.
+            </>
+          ) : verify ? (
             <>
               We sent a 6-digit code to
               <br />

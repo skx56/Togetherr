@@ -39,6 +39,12 @@ auth.post(
           { persistent: true },
         );
         await channel.waitForConfirms();
+      } else if (
+        process.env.LOCAL_DEMO === "1" &&
+        req.socket.remoteAddress === "127.0.0.1" &&
+        ["127.0.0.1", "localhost"].includes(req.hostname)
+      ) {
+        return res.json({ ok: true, demoCode: code });
       } else console.log("Local verification for " + email + ": " + code);
       return res.json({ ok: true });
     }

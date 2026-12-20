@@ -13,6 +13,8 @@ npm run dev
 
 Open http://127.0.0.1:3000 and enter an email address. Read the code from the server terminal. Open a private window with a second address to test chat. Local mode binds to loopback, writes users and messages to .data/chat.json and keeps codes and sessions in memory. Restarting signs everyone out. Rebuild after editing React files.
 
+For a single-user demo on macOS or Linux, run `LOCAL_DEMO=1 PORT=3100 npm run dev` and visit http://127.0.0.1:3100. This mode displays the code on screen and uses a separate .data/demo.json file. Anyone with access to the demo can sign in as any demo account. Use test data only and never expose this mode publicly.
+
 ## Run the microservices
 
 Stop the local server first and start Docker Desktop.

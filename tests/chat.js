@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chromium, expect } from "@playwright/test";
 import { spawn } from "node:child_process";
@@ -13,7 +14,13 @@ test(
     symlinkSync(resolve("dist"), cwd + "/dist", "dir");
     const server = spawn(process.execPath, [resolve("services/server.js")], {
       cwd,
-      env: { ...process.env, PORT: "38576", MONGO_URL: "", NODE_ENV: "test" },
+      env: {
+        ...process.env,
+        LOCAL_DEMO: "1",
+        PORT: "38576",
+        MONGO_URL: "",
+        NODE_ENV: "test",
+      },
       stdio: ["ignore", "pipe", "inherit"],
     });
     t.after(() => server.kill());
@@ -26,13 +33,10 @@ test(
       p.on("pageerror", console.error);
       await p.goto("http://127.0.0.1:38576");
       await p.getByPlaceholder("Enter your email").fill(name + "@example.org");
-      const code = once(server.stdout, "data");
       await p.getByText("Send Verification Code").click();
-      await p.getByLabel("Digit 1").fill(
-        String((await code)[0])
-          .trim()
-          .slice(-6),
-      );
+      const code = await p.getByTestId("demo-code").innerText();
+      assert.match(code, /^\d{6}$/);
+      await p.getByLabel("Digit 1").fill(code);
       await p.getByRole("button", { name: "Verify" }).click();
       await p.getByText("Messages", { exact: true }).waitFor();
       return p;
@@ -46,16 +50,14 @@ test(
     await expect(b.locator("nav b")).toHaveText("1");
     await b.locator("nav button").click();
     await expect(a.getByLabel("Seen")).toBeVisible();
-    await b
-      .locator("[type=file]")
-      .setInputFiles({
-        name: "test.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(
-          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
-          "base64",
-        ),
-      });
+    await b.locator("[type=file]").setInputFiles({
+      name: "test.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    });
     await b.getByLabel("Send", { exact: true }).click();
     await a.getByAltText("Attachment").waitFor();
     await a.reload();

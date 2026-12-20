@@ -4,6 +4,8 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 export const distributed = !!process.env.MONGO_URL;
 let db, cache, local;
+const localFile =
+  process.env.LOCAL_DEMO === "1" ? ".data/demo.json" : ".data/chat.json";
 if (distributed) {
   db = (await new MongoClient(process.env.MONGO_URL).connect()).db();
   cache = createClient({ url: process.env.REDIS_URL });
@@ -15,13 +17,13 @@ if (distributed) {
   if (process.env.NODE_ENV === "production")
     throw Error("Production requires MongoDB and Redis");
   fs.mkdirSync(".data", { recursive: true });
-  local = fs.existsSync(".data/chat.json")
-    ? JSON.parse(fs.readFileSync(".data/chat.json"))
+  local = fs.existsSync(localFile)
+    ? JSON.parse(fs.readFileSync(localFile))
     : { users: [], messages: [] };
 }
 function save() {
-  fs.writeFileSync(".data/tmp", JSON.stringify(local), { mode: 0o600 });
-  fs.renameSync(".data/tmp", ".data/chat.json");
+  fs.writeFileSync(localFile + ".tmp", JSON.stringify(local), { mode: 0o600 });
+  fs.renameSync(localFile + ".tmp", localFile);
 }
 const memory = new Map();
 export async function set(key, value, ttl) {
