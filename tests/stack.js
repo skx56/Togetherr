@@ -9,7 +9,7 @@ test(
   { skip: !process.env.TEST_STACK },
   async () => {
     const email = "check" + Date.now() + "@example.org";
-    const api = (process.env.TEST_ORIGIN || "http://127.0.0.1:3000") + "/api/";
+    const api = (process.env.TEST_ORIGIN || "http://127.0.0.1:3100") + "/api/";
     const inbox = "http://127.0.0.1:8025/api/v1/";
     const post = (action, body) =>
       fetch(api + "auth/" + action, {
@@ -19,6 +19,7 @@ test(
       });
     const sent = await post("send", { email });
     assert.equal(sent.status, 200);
+    assert.deepEqual(await sent.json(), { ok: true, delivery: "mailpit" });
     let code;
     for (let i = 0; i < 20 && !code; i++) {
       await delay(500);

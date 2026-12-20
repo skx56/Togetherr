@@ -5,8 +5,6 @@ import { queue } from "./queue.js";
 import { captcha, limit, config } from "./protection.js";
 const channel = distributed ? await queue() : null;
 export const auth = express.Router();
-if (process.env.VITE_CLERK_PUBLISHABLE_KEY)
-  auth.use((req, res) => res.sendStatus(404));
 auth.get("/config", config);
 auth.post(
   ["/register", "/send-otp", "/send", "/login", "/verify"],
@@ -41,14 +39,15 @@ auth.post(
           { persistent: true },
         );
         await channel.waitForConfirms();
-      } else if (
-        process.env.LOCAL_DEMO === "1" &&
-        req.socket.remoteAddress === "127.0.0.1" &&
-        ["127.0.0.1", "localhost"].includes(req.hostname)
-      ) {
-        return res.json({ ok: true, demoCode: code });
       } else console.log("Local verification for " + email + ": " + code);
-      return res.json({ ok: true });
+      return res.json({
+        ok: true,
+        delivery: channel
+          ? process.env.SMTP_URL === "smtp://inbox:1025"
+            ? "mailpit"
+            : "email"
+          : "terminal",
+      });
     }
 
     const otp = await consume(key);

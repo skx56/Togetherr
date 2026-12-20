@@ -16,7 +16,7 @@ test(
       cwd,
       env: {
         ...process.env,
-        LOCAL_DEMO: "1",
+
         PORT: "38576",
         MONGO_URL: "",
         NODE_ENV: "test",
@@ -33,8 +33,11 @@ test(
       p.on("pageerror", console.error);
       await p.goto("http://127.0.0.1:38576");
       await p.getByPlaceholder("Enter your email").fill(name + "@example.org");
+      const pending = once(server.stdout, "data");
       await p.getByText("Send Verification Code").click();
-      const code = await p.getByTestId("demo-code").innerText();
+      const code = String((await pending)[0])
+        .trim()
+        .slice(-6);
       assert.match(code, /^\d{6}$/);
       await p.getByLabel("Digit 1").fill(code);
       await p.getByRole("button", { name: "Verify" }).click();

@@ -7,8 +7,7 @@ const hostname = process.env.TURNSTILE_HOSTNAME;
 const localOnly = !distributed || process.env.SMTP_URL === "smtp://inbox:1025";
 if (
   Boolean(siteKey) !== Boolean(secret) ||
-  (!process.env.VITE_CLERK_PUBLISHABLE_KEY &&
-    !secret &&
+  (!secret &&
     (!localOnly ||
       process.env.NODE_ENV === "production" ||
       process.env.SECURE_COOKIE === "true"))

@@ -1,42 +1,24 @@
 # Chattr
 
-A responsive one-to-one messenger built from the [Small Town Coder tutorial](https://www.youtube.com/watch?v=uosSnR_3MB8) demo and architecture. This is an independent implementation. Sign in with a six-digit code, find another user with **+**, and send text or photos. The conversation list shows unread counts. Presence, typing indicators, display names and read receipts update over Socket.IO.
+A responsive one-to-one messenger built from the [Small Town Coder tutorial](https://www.youtube.com/watch?v=uosSnR_3MB8) demo and architecture. This is an independent implementation. Sign in with a six-digit code, find another user with **New chat**, and send text or photos. The conversation list shows unread counts. Presence, typing indicators, display names and read receipts update over Socket.IO.
 
-## Clerk email authentication
+## Run Chattr
 
-Use Node.js 24 or newer. If you already have a configured .env, keep it. Otherwise copy .env.example to .env and supply the development publishable key and secret key from your own [Clerk dashboard](https://dashboard.clerk.com/). Enable email codes for sign-up and sign-in. Only the public key goes to React. Keep .env private.
-
-```sh
-npm ci
-PORT=3100 npm run dev
-```
-
-Open [Chattr](http://127.0.0.1:3100). Choose Sign up for a new account or Sign in for an existing one. Clerk handles email delivery. Chat requests and Socket.IO connections use Clerk session tokens. Use CLERK_ORIGINS to list your exact frontend origins. The standalone Clerk store is .data/clerk.json and does not import demo accounts. Profiles are tied to the Clerk user ID.
-
-With both keys configured, Clerk replaces the custom OTP endpoints. The Mailpit, RabbitMQ, Turnstile and OTP quota instructions below apply only to the alternate email flow. Rebuild Compose after changing the environment. Use production Clerk credentials and HTTPS before public deployment.
-
-## Run locally without Clerk
-
-Use Node.js 24 or newer.
-
-```sh
-npm ci
-npm run dev
-```
-
-Open http://127.0.0.1:3000 and enter an email address. Read the code from the server terminal. Open a private window with a second address to test chat. Local mode binds to loopback, writes users and messages to .data/chat.json and keeps codes and sessions in memory. Restarting signs everyone out. Rebuild after editing React files.
-
-For a single-user demo on macOS or Linux, run `LOCAL_DEMO=1 PORT=3100 npm run dev` and visit http://127.0.0.1:3100. This mode displays the code on screen and uses a separate .data/demo.json file. Anyone with access to the demo can sign in as any demo account. Use test data only and never expose this mode publicly.
-
-## Run the microservices
-
-Stop the local server first and start Docker Desktop.
+Start Docker Desktop, then run the following in the project folder.
 
 ```sh
 docker compose up --build -d
 ```
 
-Open http://127.0.0.1:3000 and get the email from [Mailpit](http://127.0.0.1:8025). The default setup keeps mail on your machine. To deliver real email, configure Turnstile below and set SMTP_URL and MAIL_FROM in a local .env file. URL-encode SMTP credentials. Run `docker compose down` to stop the stack. The MongoDB volume retains chat data.
+Open [Chattr](http://127.0.0.1:3100) and enter a test email address. Select **Open local inbox** and read the newest Chattr message addressed to you in [Mailpit](http://127.0.0.1:8025). Paste its six-digit code into Chattr. Use a private window and a second address to try messaging. Mailpit captures all outgoing mail locally. Anyone who can open that inbox can read the codes, so only use test accounts.
+
+The default setup needs no cloud credentials or payment. `npm start` runs the same Compose command. Run `docker compose stop` to stop the stack. The MongoDB volume retains chat data. Previous Clerk and standalone demo accounts are separate and are not imported.
+
+To deliver to real inboxes, set SMTP_URL and MAIL_FROM in a private .env file and configure Turnstile below. URL-encode SMTP credentials. Run `docker compose up -d --build` after changes.
+
+For an isolated developer preview without Docker, use Node.js 24 or newer, `npm ci` and `npm run local`. This separate preview uses port 3000, .data/chat.json and terminal codes without RabbitMQ.
+
+## Architecture
 
 - Nginx is the only app entry point. It routes /api/auth/ to the User Service and uses ip_hash for sticky connections to two Express chat replicas. Each serves React and shares Socket.IO events via Redis Pub/Sub. Cluster-wide presence uses fetchSockets().
 - The user service issues single-use codes with a five-minute expiry, a resend delay and five attempts. Redis holds codes and seven-day sessions. MongoDB stores profiles and messages.
@@ -57,8 +39,6 @@ With no keys, the terminal and local Mailpit demos run without CAPTCHA. External
 Run `docker compose up -d --scale chat=3` to add a third replica. Nginx refreshes Docker DNS and passes WebSocket upgrades. IP affinity can concentrate clients behind a shared NAT. Nginx overwrites X-Forwarded-For with the connecting address. Keep the User Service private. If another proxy fronts Nginx, configure real IP handling only for that trusted proxy.
 
 ## Tests
-
-With the Clerk development server running on port 3100, use `node --env-file=.env tests/clerk.mjs --signup` once to create the reserved QA account. Omit `--signup` on subsequent runs. It checks API rejection of invalid tokens, sign-in, chat access and logout. Use the legacy Compose test below only with Clerk disabled.
 
 After `npm run build`, run `npm test` with Chrome installed. The browser test uses an isolated temporary directory and port 38576. With the default Compose stack running, `TEST_STACK=1 npm test` also checks mail delivery, code replay rejection and session persistence across services. It creates a test account in MongoDB. To test cross-replica presence and typing with temporary sessions, run the following on a local development stack.
 
