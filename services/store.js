@@ -99,3 +99,5 @@ export async function read(from, to) {
     if (m.from === from && m.to === to) m.seen = true;
   save();
 }
+
+export { cache };

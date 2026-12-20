@@ -1,3 +1,5 @@
+import { io } from "socket.io-client";
+import { once } from "node:events";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
@@ -7,7 +9,7 @@ test(
   { skip: !process.env.TEST_STACK },
   async () => {
     const email = "check" + Date.now() + "@example.org";
-    const api = "http://127.0.0.1:3000/api/";
+    const api = (process.env.TEST_ORIGIN || "http://127.0.0.1:3000") + "/api/";
     const inbox = "http://127.0.0.1:8025/api/v1/";
     const post = (action, body) =>
       fetch(api + "auth/" + action, {
@@ -35,6 +37,20 @@ test(
     const state = await (
       await fetch(api + "state", { headers: { cookie } })
     ).json();
+    const socket = io(new URL(api).origin, {
+      extraHeaders: { Cookie: cookie },
+      transports: ["websocket"],
+      autoConnect: false,
+    });
+    try {
+      const connected = once(socket, "connect", {
+        signal: AbortSignal.timeout(5000),
+      });
+      socket.connect();
+      await connected;
+    } finally {
+      socket.disconnect();
+    }
     assert.equal(state.email, email);
     assert.ok(state.people.some((p) => p.id === state.id));
   },

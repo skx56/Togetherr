@@ -1,3 +1,5 @@
+import { createAdapter } from "@socket.io/redis-adapter";
+import { cache } from "./store.js";
 import express from "express";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
@@ -22,7 +24,22 @@ const io = new Server(server, {
         new URL(req.headers.origin).host === req.headers.host,
     ),
 });
-const online = new Map();
+if (distributed) {
+  const sub = cache.duplicate();
+  sub.on("error", console.error);
+  await sub.connect();
+  io.adapter(createAdapter(cache, sub));
+}
+async function online() {
+  const sockets = await io.fetchSockets();
+  return [...new Set(sockets.map((s) => s.data.id))];
+}
+function presence() {
+  online()
+    .then((ids) => io.emit("online", ids))
+    .catch(console.error);
+}
+
 function sessionKey(req) {
   return (
     "session:" +
@@ -36,24 +53,7 @@ app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
-if (distributed) {
-  app.post("/api/auth/:action", async (req, res) => {
-    const r = await fetch(
-      process.env.USER_URL + "/" + encodeURIComponent(req.params.action),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(req.body),
-      },
-    );
-    if (r.headers.has("set-cookie"))
-      res.set("Set-Cookie", r.headers.get("set-cookie"));
-    res
-      .status(r.status)
-      .type(r.headers.get("content-type"))
-      .send(await r.text());
-  });
-} else app.use("/api/auth", (await import("./auth.js")).auth);
+if (!distributed) app.use("/api/auth", (await import("./auth.js")).auth);
 app.use("/api", async (req, res, next) => {
   req.user = await get(sessionKey(req));
   if (!req.user) return res.sendStatus(401);
@@ -64,7 +64,7 @@ app.get("/api/state", async (req, res) =>
     ...req.user,
     people: await users(),
     messages: await history(req.user.id),
-    online: [...online.keys()],
+    online: await online(),
   }),
 );
 app.post("/api/logout", async (req, res) => {
@@ -127,8 +127,7 @@ io.use(async (socket, next) => {
 io.on("connection", (socket) => {
   const { id } = socket.user;
   socket.join([id, socket.key]);
-  online.set(id, (online.get(id) || 0) + 1);
-  const presence = () => io.emit("online", [...online.keys()]);
+  socket.data.id = id;
   presence();
   users()
     .then((list) => io.emit("people", list))
@@ -137,12 +136,11 @@ io.on("connection", (socket) => {
     if (!(await get(socket.key))) socket.disconnect();
   }, 60000);
   socket.on("typing", (to) => {
-    if (online.has(to)) socket.to(to).emit("typing", id);
+    if (typeof to === "string" && /^[a-f0-9-]{36}$/.test(to))
+      socket.to(to).emit("typing", id);
   });
   socket.on("disconnect", () => {
     clearInterval(timer);
-    if (online.get(id) === 1) online.delete(id);
-    else online.set(id, online.get(id) - 1);
     presence();
   });
 });

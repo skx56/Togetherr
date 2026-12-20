@@ -41,6 +41,57 @@ function Login({ enter }) {
     [busy, B] = useState(false),
     [wait, W] = useState(0);
   const boxes = useRef([]);
+  const challenge = useRef(null);
+  const [captcha, setCaptcha] = useState(null);
+  const [attempt, retry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let disposed = false,
+      widget;
+    function fail() {
+      if (disposed) return;
+      setFailed(true);
+      setCaptcha(null);
+      F("Security check unavailable.");
+    }
+    api("auth/config")
+      .then(({ siteKey }) => {
+        if (disposed) return;
+        if (!siteKey) return setCaptcha("");
+        function render() {
+          if (disposed) return;
+          widget = window.turnstile.render(challenge.current, {
+            sitekey: siteKey,
+            size: "flexible",
+            theme: "dark",
+            callback: (token) => {
+              if (!disposed) setCaptcha(token);
+            },
+            "expired-callback": () => {
+              if (!disposed) setCaptcha(null);
+            },
+            "error-callback": fail,
+          });
+        }
+        if (window.turnstile) return render();
+        const script = document.createElement("script");
+        script.src =
+          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.onload = render;
+        script.onerror = fail;
+        document.head.appendChild(script);
+      })
+      .catch(fail);
+    return () => {
+      disposed = true;
+      if (widget != null) window.turnstile.remove(widget);
+    };
+  }, [attempt]);
+  function resetChallenge() {
+    setFailed(false);
+    setCaptcha(null);
+    retry((x) => x + 1);
+  }
   useEffect(() => {
     if (wait) {
       const t = setTimeout(() => W(wait - 1), 1000);
@@ -48,23 +99,26 @@ function Login({ enter }) {
     }
   }, [wait]);
   async function submit(check) {
+    if (busy || captcha === null) return;
     B(true);
     F("");
     try {
       if (check) {
-        await api("auth/verify", {
+        await api("auth/login", {
+          captcha,
           email,
           code: boxes.current.map((b) => b?.value).join(""),
         });
         await enter();
       } else {
-        await api("auth/send", { email });
+        await api("auth/send-otp", { email, captcha });
         V(true);
         W(30);
       }
     } catch (e) {
       F(e.message);
     } finally {
+      resetChallenge();
       B(false);
     }
   }
@@ -146,8 +200,14 @@ function Login({ enter }) {
             />
           </label>
         )}
+        <div ref={challenge} />
+        {failed && (
+          <button type="button" onClick={resetChallenge}>
+            Retry security check
+          </button>
+        )}
         {error && <p role="alert">{error}</p>}
-        <button className="primary wide" disabled={busy}>
+        <button className="primary wide" disabled={busy || captcha === null}>
           {verify ? "Verify" : "Send Verification Code"} <ArrowRight />
         </button>
         {verify && (
@@ -155,7 +215,7 @@ function Login({ enter }) {
             Didn't receive the code?
             <button
               type="button"
-              disabled={busy || !!wait}
+              disabled={busy || !!wait || captcha === null}
               onClick={() => submit(false)}
             >
               {wait ? "Resend in " + wait + "s" : "Resend code"}

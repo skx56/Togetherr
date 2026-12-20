@@ -21,16 +21,34 @@ Stop the local server first and start Docker Desktop.
 docker compose up --build -d
 ```
 
-Open http://127.0.0.1:3000 and get the email from [Mailpit](http://127.0.0.1:8025). The default setup keeps mail on your machine. To deliver real email, set SMTP_URL and MAIL_FROM in a local .env file. URL-encode SMTP credentials. Run `docker compose down` to stop the stack. The MongoDB volume retains chat data.
+Open http://127.0.0.1:3000 and get the email from [Mailpit](http://127.0.0.1:8025). The default setup keeps mail on your machine. To deliver real email, configure Turnstile below and set SMTP_URL and MAIL_FROM in a local .env file. URL-encode SMTP credentials. Run `docker compose down` to stop the stack. The MongoDB volume retains chat data.
 
-- The Express chat service serves React, forwards authentication requests and uses Socket.IO rooms for live updates.
+- Nginx is the only app entry point. It routes /api/auth/ to the User Service and uses ip_hash for sticky connections to two Express chat replicas. Each serves React and shares Socket.IO events via Redis Pub/Sub. Cluster-wide presence uses fetchSockets().
 - The user service issues single-use codes with a five-minute expiry, a resend delay and five attempts. Redis holds codes and seven-day sessions. MongoDB stores profiles and messages.
 - RabbitMQ queues email jobs. A separate Nodemailer worker delivers them to SMTP.
 
+## Auth protection
+
+Copy .env.example to .env. Add both widget keys from [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/get-started/), limit the widget to your domain and set TURNSTILE_HOSTNAME to the expected hostname without a port. Recreate the stack with `docker compose up -d --build`. Only the public site key reaches React. For standalone mode, export the variables in your shell before starting Node.
+
+With no keys, the terminal and local Mailpit demos run without CAPTCHA. External SMTP in Compose, secure cookies or production mode require both keys. Use genuine widget keys for public traffic. Each submission needs a fresh token. Validation errors stop the request before OTP generation or queue publication.
+
+- POST /api/auth/register or /api/auth/send-otp with email and captcha to request a code. The legacy /send action shares this quota.
+- POST /api/auth/login with email, code and captcha to verify and sign in. First verification creates the account. The legacy /verify action shares this quota.
+- Redis enforces five requests per rolling 15 minutes for each IP and each normalized email, separately for issuance and verification. A 30-second cooldown also applies per recipient. HTTP 429 includes Retry-After in seconds. Standalone mode uses memory.
+
+## Scaling
+
+Run `docker compose up -d --scale chat=3` to add a third replica. Nginx refreshes Docker DNS and passes WebSocket upgrades. IP affinity can concentrate clients behind a shared NAT. Nginx overwrites X-Forwarded-For with the connecting address. Keep the User Service private. If another proxy fronts Nginx, configure real IP handling only for that trusted proxy.
+
 ## Tests
 
-After `npm run build`, run `npm test` with Chrome installed. The browser test uses an isolated temporary directory and port 38576. With the default Compose stack running, `TEST_STACK=1 npm test` also checks mail delivery, code replay rejection and session persistence across services. It creates a test account in MongoDB.
+After `npm run build`, run `npm test` with Chrome installed. The browser test uses an isolated temporary directory and port 38576. With the default Compose stack running, `TEST_STACK=1 npm test` also checks mail delivery, code replay rejection and session persistence across services. It creates a test account in MongoDB. To test cross-replica presence and typing with temporary sessions, run the following on a local development stack.
+
+```sh
+docker compose exec -T chat node --input-type=module < tests/replicas.mjs
+```
 
 ## Hosting considerations
 
-The Compose defaults are for development. Before public hosting, configure HTTPS and WebSocket forwarding with the original Host header, set SECURE_COOKIE=true, provision private authenticated databases and a strong QUEUE_PASSWORD, and restrict access to Mailpit. Add IP-based abuse controls and monitoring. The app currently loads full message history including inline images up to 2 MB each. For large histories use pagination and private object storage. Presence assumes one chat process. Messages are stored without end-to-end encryption.
+The Compose defaults are for development. Before public hosting, configure HTTPS and WebSocket forwarding with the original Host header, set SECURE_COOKIE=true, provision private authenticated databases and a strong QUEUE_PASSWORD, and restrict access to Mailpit. Add monitoring and protect the proxy at the network edge. The app currently loads full message history including inline images up to 2 MB each. For large histories use pagination and private object storage. Messages are stored without end-to-end encryption.
