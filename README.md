@@ -2,7 +2,20 @@
 
 A responsive one-to-one messenger built from the [Small Town Coder tutorial](https://www.youtube.com/watch?v=uosSnR_3MB8) demo and architecture. This is an independent implementation. Sign in with a six-digit code, find another user with **+**, and send text or photos. The conversation list shows unread counts. Presence, typing indicators, display names and read receipts update over Socket.IO.
 
-## Run locally
+## Clerk email authentication
+
+Use Node.js 24 or newer. If you already have a configured .env, keep it. Otherwise copy .env.example to .env and supply the development publishable key and secret key from your own [Clerk dashboard](https://dashboard.clerk.com/). Enable email codes for sign-up and sign-in. Only the public key goes to React. Keep .env private.
+
+```sh
+npm ci
+PORT=3100 npm run dev
+```
+
+Open [Chattr](http://127.0.0.1:3100). Choose Sign up for a new account or Sign in for an existing one. Clerk handles email delivery. Chat requests and Socket.IO connections use Clerk session tokens. Use CLERK_ORIGINS to list your exact frontend origins. The standalone Clerk store is .data/clerk.json and does not import demo accounts. Profiles are tied to the Clerk user ID.
+
+With both keys configured, Clerk replaces the custom OTP endpoints. The Mailpit, RabbitMQ, Turnstile and OTP quota instructions below apply only to the alternate email flow. Rebuild Compose after changing the environment. Use production Clerk credentials and HTTPS before public deployment.
+
+## Run locally without Clerk
 
 Use Node.js 24 or newer.
 
@@ -44,6 +57,8 @@ With no keys, the terminal and local Mailpit demos run without CAPTCHA. External
 Run `docker compose up -d --scale chat=3` to add a third replica. Nginx refreshes Docker DNS and passes WebSocket upgrades. IP affinity can concentrate clients behind a shared NAT. Nginx overwrites X-Forwarded-For with the connecting address. Keep the User Service private. If another proxy fronts Nginx, configure real IP handling only for that trusted proxy.
 
 ## Tests
+
+With the Clerk development server running on port 3100, use `node --env-file=.env tests/clerk.mjs --signup` once to create the reserved QA account. Omit `--signup` on subsequent runs. It checks API rejection of invalid tokens, sign-in, chat access and logout. Use the legacy Compose test below only with Clerk disabled.
 
 After `npm run build`, run `npm test` with Chrome installed. The browser test uses an isolated temporary directory and port 38576. With the default Compose stack running, `TEST_STACK=1 npm test` also checks mail delivery, code replay rejection and session persistence across services. It creates a test account in MongoDB. To test cross-replica presence and typing with temporary sessions, run the following on a local development stack.
 

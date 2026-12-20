@@ -5,6 +5,8 @@ import { queue } from "./queue.js";
 import { captcha, limit, config } from "./protection.js";
 const channel = distributed ? await queue() : null;
 export const auth = express.Router();
+if (process.env.VITE_CLERK_PUBLISHABLE_KEY)
+  auth.use((req, res) => res.sendStatus(404));
 auth.get("/config", config);
 auth.post(
   ["/register", "/send-otp", "/send", "/login", "/verify"],
