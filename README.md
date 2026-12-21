@@ -10,7 +10,9 @@ Start Docker Desktop, then run the following in the project folder.
 docker compose up --build -d
 ```
 
-Open [Chattr](http://127.0.0.1:3100) and enter a test email address. Select **Open local inbox** and read the newest Chattr message addressed to you in [Mailpit](http://127.0.0.1:8025). Paste its six-digit code into Chattr. Use a private window and a second address to try messaging. Mailpit captures all outgoing mail locally. Anyone who can open that inbox can read the codes, so only use test accounts.
+With VITE_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY configured in .env, open [Chattr](http://127.0.0.1:3100) and sign up or sign in using Clerk. Clerk handles email delivery. Chat access uses verified Clerk sessions. Existing local OTP accounts have separate identities.
+
+For the optional RabbitMQ mail flow, leave both Clerk keys empty and recreate the stack. Open [Chattr](http://127.0.0.1:3100) and enter a test email address. Select **Open local inbox** and read the newest Chattr message addressed to you in [Mailpit](http://127.0.0.1:8025). Paste its six-digit code into Chattr. Use a private window and a second address to try messaging. Mailpit captures all outgoing mail locally. Anyone who can open that inbox can read the codes, so only use test accounts.
 
 The default setup needs no cloud credentials or payment. `npm start` runs the same Compose command. Run `docker compose stop` to stop the stack. The MongoDB volume retains chat data. Previous Clerk and standalone demo accounts are separate and are not imported.
 

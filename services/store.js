@@ -4,7 +4,9 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 export const distributed = !!process.env.MONGO_URL;
 let db, cache, local;
-const localFile = ".data/chat.json";
+const localFile = process.env.CLERK_SECRET_KEY
+  ? ".data/clerk.json"
+  : ".data/chat.json";
 if (distributed) {
   db = (await new MongoClient(process.env.MONGO_URL).connect()).db();
   cache = createClient({ url: process.env.REDIS_URL });
@@ -44,11 +46,11 @@ export async function consume(key) {
   memory.delete(key);
   return row?.until > Date.now() ? row.value : null;
 }
-export async function login(email) {
+export async function login(email, displayEmail = email) {
   const user = {
     id: randomUUID(),
     email,
-    name: email.split("@")[0].slice(0, 40),
+    name: displayEmail.split("@")[0].slice(0, 40),
   };
   if (db)
     return db

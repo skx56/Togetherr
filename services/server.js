@@ -1,3 +1,4 @@
+import { active, identity, publishableKey } from "./clerk.js";
 import { createAdapter } from "@socket.io/redis-adapter";
 import { cache } from "./store.js";
 import express from "express";
@@ -47,28 +48,34 @@ function sessionKey(req) {
   );
 }
 app.use(express.static("dist"), express.json({ limit: "3mb" }));
+app.get("/sign-up", (req, res) => res.sendFile("index.html", { root: "dist" }));
 app.use("/api", (req, res, next) => {
   if (req.method !== "GET" && !req.is("application/json"))
     return res.sendStatus(415);
   res.set("Cache-Control", "no-store");
   next();
 });
-if (!distributed) app.use("/api/auth", (await import("./auth.js")).auth);
+app.get("/api/provider", (req, res) => res.json({ publishableKey }));
+if (!distributed && !publishableKey)
+  app.use("/api/auth", (await import("./auth.js")).auth);
 app.use("/api", async (req, res, next) => {
-  req.user = await get(sessionKey(req));
+  req.user = publishableKey
+    ? await identity(req.get("authorization")?.match(/^Bearer (.+)$/)?.[1])
+    : await get(sessionKey(req));
   if (!req.user) return res.sendStatus(401);
   next();
 });
 app.get("/api/state", async (req, res) =>
   res.json({
-    ...req.user,
+    id: req.user.id,
+    email: req.user.email,
     people: await users(),
     messages: await history(req.user.id),
     online: await online(),
   }),
 );
 app.post("/api/logout", async (req, res) => {
-  const key = sessionKey(req);
+  const key = publishableKey ? "clerk:" + req.user.sid : sessionKey(req);
   await remove(key);
   io.in(key).disconnectSockets();
   res.clearCookie("sid").json({});
@@ -118,7 +125,10 @@ app.post("/api/:action", async (req, res) => {
 io.use(async (socket, next) => {
   try {
     socket.key = sessionKey(socket.request);
-    socket.user = await get(socket.key);
+    socket.user = publishableKey
+      ? await identity(socket.handshake.auth?.token)
+      : await get(socket.key);
+    if (publishableKey && socket.user) socket.key = "clerk:" + socket.user.sid;
     next(socket.user ? undefined : Error("Sign in"));
   } catch (err) {
     next(err);
@@ -133,7 +143,14 @@ io.on("connection", (socket) => {
     .then((list) => io.emit("people", list))
     .catch(console.error);
   const timer = setInterval(async () => {
-    if (!(await get(socket.key))) socket.disconnect();
+    try {
+      const valid = publishableKey
+        ? await active(socket.user.sid, socket.user.subject)
+        : await get(socket.key);
+      if (!valid) socket.disconnect();
+    } catch {
+      socket.disconnect();
+    }
   }, 60000);
   socket.on("typing", (to) => {
     if (typeof to === "string" && /^[a-f0-9-]{36}$/.test(to))

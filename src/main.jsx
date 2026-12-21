@@ -40,24 +40,23 @@ function timeLabel(time) {
   });
 }
 
-const socket = io({ autoConnect: false });
+import { ClerkProvider, SignIn, SignUp, useAuth, useClerk } from "@clerk/react";
+let tokenForRequest;
+const socket = io({
+  autoConnect: false,
+  auth: async (callback) => callback({ token: await tokenForRequest?.() }),
+});
 async function api(path, body) {
-  const res = await fetch(
-    "/api/" + path,
-    body
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : {},
-  );
-  if (!res.ok)
-    throw Error(
-      res.status >= 500
-        ? "Couldn’t connect. Please try again in a moment."
-        : await res.text(),
-    );
+  const headers = {};
+  if (tokenForRequest)
+    headers.Authorization = "Bearer " + (await tokenForRequest());
+  if (body) headers["Content-Type"] = "application/json";
+  const res = await fetch("/api/" + path, {
+    headers,
+    method: body ? "POST" : "GET",
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw Error(await res.text());
   return res.json();
 }
 function Login({ enter }) {
@@ -341,7 +340,7 @@ function Avatar({ active, name = "" }) {
     </span>
   );
 }
-function Chat({ initial }) {
+function Chat({ initial, signOut }) {
   const { id, email } = initial;
   const [people, P] = useState(initial.people),
     [messages, M] = useState(initial.messages),
@@ -599,7 +598,7 @@ function Chat({ initial }) {
           <button
             className="red"
             onClick={() =>
-              api("logout", {})
+              (signOut ? signOut() : api("logout", {}))
                 .then(() => location.reload())
                 .catch((e) => F(e.message))
             }
@@ -814,4 +813,85 @@ function App() {
     <Login enter={enter} />
   ) : null;
 }
-createRoot(document.getElementById("root")).render(<App />);
+function ClerkSession() {
+  const { isLoaded, isSignedIn, getToken, sessionId } = useAuth();
+  const { signOut } = useClerk();
+  const [state, setState] = useState(null);
+  const [failed, fail] = useState(false);
+  useEffect(() => {
+    if (!isSignedIn) return;
+    let current = true;
+    tokenForRequest = getToken;
+    api("state")
+      .then((data) => {
+        if (current) setState({ ...data, sessionId });
+      })
+      .catch(() => {
+        if (current) fail(true);
+      });
+    return () => {
+      current = false;
+      tokenForRequest = undefined;
+    };
+  }, [isSignedIn, sessionId, getToken]);
+  if (!isLoaded) return <main>Loading Chattr…</main>;
+  if (!isSignedIn)
+    return (
+      <main className="auth">
+        <section className="poster">
+          <Brand />
+          <div className="scene">
+            <img src={friends} alt="" />
+            <h2>
+              Better{" "}
+              <em>
+                together.
+                <svg viewBox="0 0 250 19" aria-hidden="true">
+                  <path
+                    d="M4 16 Q95 -4 245 11 Q160 9 108 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </em>
+            </h2>
+          </div>
+        </section>
+        <div className="access">
+          {location.pathname === "/sign-up" ? (
+            <SignUp routing="hash" signInUrl="/" forceRedirectUrl="/" />
+          ) : (
+            <SignIn routing="hash" signUpUrl="/sign-up" forceRedirectUrl="/" />
+          )}
+        </div>
+      </main>
+    );
+  if (failed)
+    return (
+      <main>
+        <button onClick={() => location.reload()}>Retry loading chat</button>
+        <button onClick={() => signOut()}>Sign out</button>
+      </main>
+    );
+  return state?.sessionId === sessionId ? (
+    <Chat initial={state} signOut={() => signOut({ redirectUrl: "/" })} />
+  ) : (
+    <main>Opening Chattr…</main>
+  );
+}
+const root = createRoot(document.getElementById("root"));
+api("provider")
+  .then(({ publishableKey }) =>
+    root.render(
+      publishableKey ? (
+        <ClerkProvider publishableKey={publishableKey}>
+          <ClerkSession />
+        </ClerkProvider>
+      ) : (
+        <App />
+      ),
+    ),
+  )
+  .catch(() => root.render(<main>Unable to connect to Chattr.</main>));
