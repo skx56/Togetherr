@@ -160,21 +160,6 @@ function Login({ enter }) {
         <Brand />
         <div className="scene">
           <img src={friends} alt="" />
-          <h2>
-            Better{" "}
-            <em>
-              together.
-              <svg viewBox="0 0 250 19" aria-hidden="true">
-                <path
-                  d="M4 16 Q95 -4 245 11 Q160 9 108 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </em>
-          </h2>
         </div>
       </section>
       <section className="access">
@@ -719,7 +704,7 @@ function Chat({ initial, signOut }) {
               <form className="composer" onSubmit={send}>
                 {emojis && (
                   <div className="emojis">
-                    {["👋", "❤️", "😊", "😂", "👍", "🔥", "🎉", "🙌"].map(
+                    {["👋", "💡", "😊", "😂", "👍", "🔥", "🎉", "🙌"].map(
                       (icon) => (
                         <button
                           key={icon}
@@ -842,21 +827,6 @@ function ClerkSession() {
           <Brand />
           <div className="scene">
             <img src={friends} alt="" />
-            <h2>
-              Better{" "}
-              <em>
-                together.
-                <svg viewBox="0 0 250 19" aria-hidden="true">
-                  <path
-                    d="M4 16 Q95 -4 245 11 Q160 9 108 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </em>
-            </h2>
           </div>
         </section>
         <div className="access">
