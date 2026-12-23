@@ -15,7 +15,7 @@ if (distributed) {
   await db.collection("users").createIndex({ email: 1 }, { unique: true });
   await db.collection("messages").createIndex({ pair: 1, time: -1 });
 } else {
-  if (process.env.NODE_ENV === "production")
+  if (process.env.NODE_ENV === "production" && process.env.CHATTR_PREVIEW !== "1")
     throw Error("Production requires MongoDB and Redis");
   fs.mkdirSync(".data", { recursive: true });
   local = fs.existsSync(localFile)

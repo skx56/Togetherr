@@ -15,6 +15,10 @@ import {
   rename,
   distributed,
 } from "./store.js";
+const preview = process.env.CHATTR_PREVIEW === "1";
+if (preview && (!publishableKey || !process.env.CLERK_ORIGINS && !process.env.RENDER_EXTERNAL_URL)) {
+  throw Error("Public previews require Clerk and an allowed origin");
+}
 const app = express(),
   server = createServer(app);
 const io = new Server(server, {
@@ -167,6 +171,6 @@ app.use((err, req, res, next) => {
 });
 server.listen(
   process.env.PORT || 3000,
-  distributed ? "0.0.0.0" : "127.0.0.1",
+  distributed || (preview && process.env.RENDER_EXTERNAL_URL) ? "0.0.0.0" : "127.0.0.1",
   () => console.log("Chattr ready"),
 );

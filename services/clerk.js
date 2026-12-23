@@ -9,6 +9,7 @@ if (secretKey && process.env.LOCAL_DEMO === "1")
 const client = secretKey && createClerkClient({ secretKey, publishableKey });
 const authorizedParties = (
   process.env.CLERK_ORIGINS ||
+  process.env.RENDER_EXTERNAL_URL ||
   "http://127.0.0.1:3100,http://localhost:3100,http://127.0.0.1:3000,http://localhost:3000"
 )
   .split(",")

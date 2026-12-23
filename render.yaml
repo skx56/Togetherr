@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: chattr
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node services/server.js
+    healthCheckPath: /api/provider
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: CHATTR_PREVIEW
+        value: "1"
+      - key: VITE_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
